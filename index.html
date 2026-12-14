@@ -322,6 +322,7 @@ function inkRenderer(T,renderer){
   });
   return (scene,camera,occluded=null)=>{
     renderer.getDrawingBufferSize(size);
+    if(size.x<1||size.y<1)return;
     if(target.width!==size.x||target.height!==size.y){
       target.setSize(size.x,size.y);
       uniforms.texel.value.set(1/size.x,1/size.y);
@@ -330,8 +331,7 @@ function inkRenderer(T,renderer){
     uniforms.clip.value.set(camera.near,camera.far);
     uniforms.perspective.value=!!camera.isPerspectiveCamera;
     renderer.setRenderTarget(target);
-    renderer.render(scene,camera);
-    renderer.setRenderTarget(null);
+    try{renderer.render(scene,camera)}finally{renderer.setRenderTarget(null)}
     renderer.render(quad,screen);
     if(occluded!==null){
       rackZ.value=occluded;
@@ -340,11 +340,12 @@ function inkRenderer(T,renderer){
       renderer.autoClear=false;
       scene.overrideMaterial=locator;
       camera.layers.set(2);
-      renderer.render(scene,camera);
-      camera.layers.set(0);
-      scene.overrideMaterial=null;
-      scene.background=bg;
-      renderer.autoClear=true;
+      try{renderer.render(scene,camera)}finally{
+        camera.layers.set(0);
+        scene.overrideMaterial=null;
+        scene.background=bg;
+        renderer.autoClear=true;
+      }
     }
   };
 }
