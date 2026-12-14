@@ -3,9 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "assets:characters": "node tools/generate-characters.mjs"
+    "build": "node tools/build.mjs",
+    "assets:characters": "node tools/validate-characters.mjs && node tools/check-stride.mjs"
   },
   "dependencies": {
     "three": "0.160.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
   }
 }

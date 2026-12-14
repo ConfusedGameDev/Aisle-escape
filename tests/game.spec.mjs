@@ -71,3 +71,161 @@ test('actual Three.js renderer stays active through a shift',async({page})=>{
  expect(await page.evaluate(()=>!!render3)).toBe(true);
  expect(errors).toEqual([]);
 });
+
+test('Blender market and animated clerk load during a shift',async({page})=>{
+ page.on('console',msg=>{if(msg.type()==='error'&&msg.text().includes('Shader Error'))errors.push(msg.text())});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const three='https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+ const headers={'access-control-allow-origin':'*'};
+ await page.route('https://**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html.replace(
+     'render3={reset,resize,render}', 'window.inspectStore=()=>({world,pmesh,cmeshes,updatePerson});render3={reset,resize,render}')});
+   if(url.pathname.startsWith('/assets/')&&url.pathname.endsWith('.glb'))
+     return route.fulfill({path:url.pathname.slice(1)});
+   const file=url.href===three?'build/three.module.js':url.pathname.split('0.160.1/')[1];
+   if(!file)return route.abort();
+   const body=readFileSync('node_modules/three/'+file,'utf8').replaceAll("from 'three'","from '"+three+"'");
+   return route.fulfill({contentType:'application/javascript',headers,body});
+ });
+ await page.goto('https://aisle.test/');
+ await expect(page.locator('#rendererlabel')).toHaveText('THREE.JS / 3D',{timeout:15000});
+ await page.locator('#start').click();
+ await page.waitForFunction(()=>inspectStore().pmesh?.action && inspectStore().world.getObjectByName('Rack'));
+ const counts=await page.evaluate(()=>{
+   const {world,pmesh,cmeshes}=inspectStore();
+   return [world.getObjectByName('Rack').count,world.getObjectByName('Cart').count,
+     ...DEPTS.map((_,i)=>world.getObjectByName('Product'+i).count),
+     cmeshes.filter(m=>m.arms[0].name.startsWith('Sleeve')).length,pmesh.clips.size];
+ });
+ expect(counts).toEqual([6,6,42,42,42,42,42,42,8,6]);
+ const transitions=await page.evaluate(()=>{
+   const {pmesh:m,updatePerson}=inspectStore();
+   const a={...player};
+   const saved={inventory,escort};
+   function step(dx){
+     a.x+=dx;
+     updatePerson(a,m,true);
+     return m.action.getClip().name;
+   }
+   try{
+     inventory=[];escort=null;
+     const result=[step(0),step(.09)];
+     const phase=m.phase;
+     inventory=[0];
+     result.push(step(.09),Math.round(((m.phase-phase+1)%1)*216),step(0));
+     inventory=[];
+     escort={customer:customers[0],dept:0};
+     result.push(step(.09),step(0));
+     return result;
+   }finally{
+     inventory=saved.inventory;escort=saved.escort;
+     updatePerson(player,m,true);
+   }
+ });
+ expect(transitions).toEqual(['Idle','Run','CarryRun',9,'CarryIdle','GuideRun','Guide']);
+ if(process.env.CLERK_PREVIEW){
+   const png=await page.evaluate(async three=>{
+     const T=await import(three);
+     const {GLTFLoader}=await import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js');
+     const loader=new GLTFLoader();
+     const scene=new T.Scene(),camera=new T.OrthographicCamera(-2.03,2.03,1.15,-1.15,.01,20);
+     camera.position.set(0,1.04,6);
+     const painter=clerkMaterial(T);
+     const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+     renderer.setSize(1624,920);
+     renderer.setClearColor(0xe6ddff);
+     const dancers=[];
+     for(const [i,name] of ['mika','bruno','yuki'].entries()){
+       const asset=await loader.loadAsync('assets/characters/'+name+'.glb');
+       asset.scene.traverse(o=>{if(o.isMesh)o.material=painter});
+       const mixer=new T.AnimationMixer(asset.scene);
+       const idle=mixer.clipAction(asset.animations.find(c=>c.name==='Idle')).play();
+       const run=mixer.clipAction(asset.animations.find(c=>c.name==='Run')).play().setEffectiveWeight(0);
+       dancers.push({idle,run,mixer,face:asset.scene.getObjectByName('Head')});
+       mixer.update(.12);
+       asset.scene.position.x=(i-1)*1.29;
+       asset.scene.rotation.y=[.20,0,-.19][i];
+       scene.add(asset.scene);
+     }
+     const capture=()=>{
+       renderer.render(scene,camera);
+       return renderer.domElement.toDataURL().split(',')[1];
+     };
+     const data=[capture()];
+     for(const clerk of scene.children)clerk.rotation.y+=Math.PI;
+     data.push(capture());
+     renderer.setSize(812,460);
+     for(const [i,clerk] of scene.children.entries())clerk.rotation.y=[.9,-.43,-1.02][i];
+     for(let f=0;f<96;f++){
+       const t=f/24;
+       for(const [i,{idle,run,mixer,face}] of dancers.entries()){
+         const weight=Math.max(0,Math.min(1,(t-1.1)*4,(3.65-t)*4));
+         run.setEffectiveWeight(weight);
+         idle.setEffectiveWeight(1-weight);
+         mixer.setTime(t);
+         animateExpression(face,t,weight,run.time/run.getClip().duration,i*.23);
+       }
+       data.push(capture());
+     }
+     renderer.setSize(480,320);
+     renderer.setClearColor(0x000000,0);
+     camera.left=-.72;camera.right=.72;camera.top=.48;camera.bottom=-.48;
+     camera.position.y=1.60;
+     camera.updateProjectionMatrix();
+     for(const [i,clerk] of scene.children.entries()){
+       scene.children.forEach(o=>o.visible=o===clerk);
+       clerk.position.x=0;
+       clerk.rotation.y=[.32,-.26,-.18][i];
+       data.push(capture());
+     }
+     renderer.dispose();
+     return data;
+   },three);
+   const {writeFileSync}=await import('node:fs');
+   for(const [i,frame] of png.slice(2,-3).entries())writeFileSync(test.info().outputPath('frame-'+i+'.png'),Buffer.from(frame,'base64'));
+   for(const [i,name] of ['mika','bruno','yuki'].entries())writeFileSync('assets/portraits/'+name+'.png',Buffer.from(png.at(i-3),'base64'));
+   writeFileSync('art/lineup-toon-v7.png',Buffer.from(png[0],'base64'));
+   writeFileSync('art/lineup-toon-back-v7.png',Buffer.from(png[1],'base64'));
+ }
+ await page.screenshot({path:test.info().outputPath('aisle-store.png')});
+ expect(errors).toEqual([]);
+});
+
+for(const mobile of [false,true]){
+ test('published build starts in 3D '+(mobile?'mobile':'desktop'),async({browser})=>{
+   const live=process.env.AISLE_LIVE==='1';
+   const origin=live?'https://aisle-escape.vercel.app':'https://aisle.test';
+   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile});
+   const errors=[],loaded=new Set();
+   page.on('pageerror',error=>errors.push(error.message));
+   page.on('response',response=>{
+     if(response.ok())loaded.add(new URL(response.url()).pathname);
+     else errors.push(response.status()+' '+response.url());
+   });
+   await page.route('**/*',route=>{
+     const url=new URL(route.request().url());
+     if(url.origin!==origin){errors.push(url.href);return route.abort()}
+     if(live)return route.continue();
+     return route.fulfill({path:'dist'+(url.pathname==='/'?'/index.html':url.pathname)});
+   });
+   await page.goto(origin+'/');
+   await expect(page.locator('.portrait img.ready')).toHaveCount(3);
+   await expect(page.locator('#rendererlabel')).toHaveText('THREE.JS / 3D',{timeout:15000});
+   await page.screenshot({path:test.info().outputPath('menu.png')});
+   const clerk=mobile?'yuki':'bruno';
+   await page.locator('[data-char="'+(mobile?2:1)+'"]').click();
+   await page.locator('#start').click();
+   for(const path of ['/assets/market.glb','/assets/characters/'+clerk+'.glb']){
+     await expect.poll(()=>loaded.has(path)).toBe(true);
+   }
+   await expect(page.locator('#hud')).toBeVisible();
+   await page.waitForFunction(()=>!!render3);
+   await page.screenshot({path:test.info().outputPath('shift.png')});
+   await page.locator('#pause').click();
+   await expect(page.locator('#pauseScreen')).toBeVisible();
+   expect(errors).toEqual([]);
+   await page.close();
+ });
+}

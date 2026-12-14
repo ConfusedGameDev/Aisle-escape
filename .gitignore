@@ -1,0 +1,11 @@
+art/*.blend[0-9]*
+node_modules/
+__pycache__/
+.DS_Store
+dist/
+.vercel/
+test-results/
+art/References/
+art/*.png
+art/*.gif
+playwright.local.config.mjs
