@@ -1,0 +1,36 @@
+# Aisle Escape — shared development roadmap and handoff
+
+Updated 2026-12-15. Read this file before changing the game from any PC, mobile, or coding-agent session. Update the handoff at each meaningful milestone.
+
+## Product goal
+A visually distinctive, polished supermarket stealth/stockroom game. The original concept art is the visual target; prioritize recognizable characters, expressive animation, cel-shaded/inked environments, colorful graffiti-inspired presentation, readable gameplay and memorable music. Judge progress against actual gameplay screenshots and playtests, not commit count.
+
+## Source of truth and synchronization
+- The currently deployed production game and its exact Git commit are the authoritative baseline, as explicitly directed by the owner. Production URL: https://aisle-escape.vercel.app.
+- Before editing, check the production deployment SHA, main HEAD, current feature branch and ahead/behind counts. Fetch/pull latest changes on the PC; never assume another chat's context or local uncommitted files are available.
+- Preserve PC-developed Blender models, assets, animations, camera, ink renderer, audio and gameplay systems. Do not replace them with older procedural placeholders.
+- Develop on a short-lived branch from the latest main; reconcile any new main changes before review. Avoid concurrent edits to the same files. Do not force-push or blindly merge stale branches.
+- Record the exact commit, preview URL, tests performed, unverified items and next task in this handoff. Merge to main only after relevant tests and owner-approved release scope; verify production deployment after merge.
+
+## Priorities, in order
+1. **Consolidation / current gate:** Review the production-polish changes against the current PC baseline and run an interactive regression on desktop and phone. Do not pile on unrelated optimizations. Integrate the tested changes without replacing PC work.
+2. **Visual target:** Add the original two concept-art PNGs under docs/concept-art/ (Neon Supermarket Shift; Gameplay and UI Showcase). They have not yet been confirmed in the repository. Capture matching views of the actual game: character selection, aisle gameplay and delivery/feedback. Compare composition, silhouette, scale, colors, lighting, materials and UI. Identify the top three visible gaps and fix one at a time.
+3. **Characters:** Preserve the Blender character pipeline; improve silhouette, facial personality, animation transitions, poses and presentation. Use the PC for model/rig/animation authoring where required.
+4. **Environment and UI:** Improve art-directed fixtures, packaging, signage, lighting, visual storytelling and graffiti-styled HUD while protecting navigation and readability. Prefer authored assets over arbitrary procedural decorations.
+5. **Music and sound:** Audition the existing Night Shift FM soundtrack before modifying it. Improve the mix, loops and action feedback based on actual listening; no claims of audio quality without playback.
+6. **Game feel:** Playtest shift loop, customer stealth, delivery satisfaction, difficulty and progression. Optimize only measured bottlenecks or demonstrated defects.
+
+## Release checklist
+- Desktop and mobile: load game, select a clerk, start a shift, move and use controls, pick up/deliver stock, encounter customer detection/interruption, recover dropped stock, finish and restart a shift.
+- Verify models/textures, camera, ink/occlusion, HUD, minimap, notifications and console errors.
+- Listen to music and SFX; check mute and resume behavior. Measure frame rate if claiming performance improvement.
+- A READY deployment, HTTP 200, static syntax checks and route equivalence tests are useful but are not interactive regression or visual/audio approval.
+- No unrelated new feature work until the current consolidation gate is resolved. Keep production unchanged by runtime edits until the gate passes.
+
+## Current handoff (2026-12-15)
+- PC production baseline: b4e654d573fd01374f6510a10d82150bdeebbe3a (main before this documentation commit); matching shelf counts, delivery stamps, streaks, beat-synced meters; previous commits delivered animated Blender clerks, market assets, ink rendering, selection scene and Night Shift FM.
+- Mobile candidate: feature/production-polish at dfc01830081105e40c49113b828a99bc3feba3a6; ten runtime commits based on the PC baseline. GitHub comparison confirmed 10 ahead, 0 behind before this documentation commit; only index.html changed. Preview: https://aisle-escape-idakykx15-jorgeconfusedgamedev-5282s-projects.vercel.app.
+- Candidate changes: shared texture/material resources, adaptive resolution, cel-shading stability, SFX cleanup, HUD and minimap caching, notification and detection feedback, cached navigation adjacency and inactive particle/marker update avoidance.
+- Prior checks reported: deployment READY, HTTP 200, JS syntax checks and 500 equivalent pathfinding route comparisons. Interactive regression, screenshots, audio playback and device FPS still unverified.
+- Older feature/character-overhaul diverged from main (9 ahead, 4 behind before this documentation commit). PR #2 is not the integration path; do not merge it as-is. Recover only demonstrably missing changes if needed.
+- Next concrete task: interactive regression of the mobile candidate, compare to production, then integrate only if checks pass. Then art comparison and the highest-impact visible gap.
