@@ -34,6 +34,6 @@ The game loads the checked-in Blender GLBs. Both `npm run assets:characters` and
 
 ## Reviewing the character shader
 
-The game applies `clerkMaterial` in `index.html` to vertex-colored clerk meshes at load time. The Blender previews use Workbench lighting. To inspect the runtime colors, run the browser tests with `CLERK_PREVIEW=1` and Playwright Chromium installed. The Blender market test writes front and rear views to `art/lineup-toon-v7.png` and `art/lineup-toon-back-v7.png` using the exported GLBs, each clerk's Idle pose and the game shader. These views use a close-up orthographic camera.
+The game applies `clerkMaterial` in `index.html` to vertex-colored clerks, shoppers and market fixtures. On WebGL 2, `inkRenderer` draws outlines using scene depth. The HUD and aisle signs are composited separately. The Blender previews use Workbench lighting. To inspect the runtime colors, run the browser tests with `CLERK_PREVIEW=1` and Playwright Chromium installed. The Blender market test writes front and rear views to `art/lineup-toon-v8.png` and `art/lineup-toon-back-v8.png` using the exported GLBs, each clerk's Idle pose and the game shader. These views use a close-up orthographic camera.
 
 Run `node tools/check-stride.mjs` after exporting. It checks both ankle paths at 120 points per cycle and checks that every animation starts at zero. Run and CarryRun cover 2.16 game units per loop. Keep this distance in sync with `cycleDistance` in the renderer. The game combines the Guide arm and head tracks with the lower body of Run while escorting a customer.

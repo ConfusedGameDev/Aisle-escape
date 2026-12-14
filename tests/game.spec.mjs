@@ -149,8 +149,10 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
        asset.scene.rotation.y=[.20,0,-.19][i];
        scene.add(asset.scene);
      }
-     const capture=()=>{
-       renderer.render(scene,camera);
+     const ink=inkRenderer(T,renderer);
+     const capture=(portrait=false)=>{
+       if(portrait)renderer.render(scene,camera);
+       else ink(scene,camera);
        return renderer.domElement.toDataURL().split(',')[1];
      };
      const data=[capture()];
@@ -178,7 +180,7 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
        scene.children.forEach(o=>o.visible=o===clerk);
        clerk.position.x=0;
        clerk.rotation.y=[.32,-.26,-.18][i];
-       data.push(capture());
+       data.push(capture(true));
      }
      renderer.dispose();
      return data;
@@ -186,10 +188,16 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
    const {writeFileSync}=await import('node:fs');
    for(const [i,frame] of png.slice(2,-3).entries())writeFileSync(test.info().outputPath('frame-'+i+'.png'),Buffer.from(frame,'base64'));
    for(const [i,name] of ['mika','bruno','yuki'].entries())writeFileSync('assets/portraits/'+name+'.png',Buffer.from(png.at(i-3),'base64'));
-   writeFileSync('art/lineup-toon-v7.png',Buffer.from(png[0],'base64'));
-   writeFileSync('art/lineup-toon-back-v7.png',Buffer.from(png[1],'base64'));
+   writeFileSync('art/lineup-toon-v8.png',Buffer.from(png[0],'base64'));
+   writeFileSync('art/lineup-toon-back-v8.png',Buffer.from(png[1],'base64'));
  }
  await page.screenshot({path:test.info().outputPath('aisle-store.png')});
+ for(const [x,z,label] of [[2.2,-3,'stocking'],[0,-6.25,'behind-rack']]){
+   await page.evaluate(([x,z])=>{Object.assign(player,{x,z,angle:0});inventory=[1];immunity=100},[x,z]);
+   await page.waitForTimeout(750);
+   expect(await page.evaluate(()=>!!render3 && inspectStore().pmesh.crate.visible)).toBe(true);
+   await page.screenshot({path:test.info().outputPath(label+'.png')});
+ }
  expect(errors).toEqual([]);
 });
 
@@ -213,7 +221,11 @@ for(const mobile of [false,true]){
    await page.goto(origin+'/');
    await expect(page.locator('.portrait img.ready')).toHaveCount(3);
    await expect(page.locator('#rendererlabel')).toHaveText('THREE.JS / 3D',{timeout:15000});
+   await expect(page.locator('#menu')).toHaveClass(/showcase/);
    await page.screenshot({path:test.info().outputPath('menu.png')});
+   await page.locator('#menuMusic').click();
+   await page.waitForFunction(()=>audio.track?.currentTime>.12 && !audio.track.paused);
+   expect(await page.evaluate(()=>audio.track.loop)).toBe(true);
    const clerk=mobile?'yuki':'bruno';
    await page.locator('[data-char="'+(mobile?2:1)+'"]').click();
    await page.locator('#start').click();
@@ -225,6 +237,12 @@ for(const mobile of [false,true]){
    await page.screenshot({path:test.info().outputPath('shift.png')});
    await page.locator('#pause').click();
    await expect(page.locator('#pauseScreen')).toBeVisible();
+   const pausedAt=await page.evaluate(()=>audio.track.paused?audio.track.currentTime:-1);
+   expect(pausedAt).toBeGreaterThan(.1);
+   await page.locator('#resume').click();
+   await page.waitForFunction(t=>audio.track.currentTime>t+.12,pausedAt);
+   await page.locator('#mute').click();
+   expect(await page.evaluate(()=>audio.track.paused)).toBe(true);
    expect(errors).toEqual([]);
    await page.close();
  });

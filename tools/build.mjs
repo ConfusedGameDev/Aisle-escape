@@ -12,6 +12,7 @@ for(const name of ['mika','bruno','yuki']){
   await publish('assets/portraits/'+name+'.png');
 }
 await publish('assets/market.glb');
+await publish('assets/night-shift.mp3');
 for(const path of ['build/three.module.js','examples/jsm/loaders/GLTFLoader.js',
   'examples/jsm/utils/BufferGeometryUtils.js','LICENSE']){
   await publish('node_modules/three/'+path,'vendor/three/'+path);
