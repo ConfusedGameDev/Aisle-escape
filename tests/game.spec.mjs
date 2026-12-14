@@ -28,3 +28,29 @@ test('shift lifecycle '+(mobile?'mobile':'desktop'),async({browser})=>{
  await page.close();
 });
 }
+
+test('stocking, recovery and customer interruption',async({page})=>{
+ await page.route('https://**/*',r=>r.abort());
+ await page.setContent(html);
+ await page.locator('#start').click();
+ const result=await page.evaluate(()=>{
+   player.x=STORAGE.x;player.z=STORAGE.z;
+   elapsed=10;doAction();
+   const loaded=inventory.length;
+   const dept=inventory[0];
+   dropStock(true);
+   const dropped=inventory.length===0&&piles.length===1;
+   player.x+=3;player.z+=3;
+   piles[0].x=player.x;piles[0].z=player.z;
+   elapsed+=1;doAction();
+   const recovered=inventory.length;
+   Object.assign(player,TARGET(DEPTS[dept]));
+   elapsed+=1;doAction();
+   const delivered=stocked;
+   player.x=STORAGE.x;player.z=STORAGE.z;
+   elapsed+=1;doAction();
+   immunity=0;catchPlayer(customers[0]);
+   return {loaded,dropped,recovered,delivered,score,interrupted:!!escort&&inventory.length===0&&caught===1};
+ });
+ expect(result).toEqual({loaded:1,dropped:true,recovered:1,delivered:1,score:100,interrupted:true});
+});
