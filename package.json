@@ -1,0 +1,11 @@
+{
+  "name": "aisle-escape",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets:characters": "node tools/generate-characters.mjs"
+  },
+  "dependencies": {
+    "three": "0.160.1"
+  }
+}
