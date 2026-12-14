@@ -81,7 +81,7 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
  await page.route('https://**/*',route=>{
    const url=new URL(route.request().url());
    if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html.replace(
-     'render3={reset,resize,render}', 'window.inspectStore=()=>({world,pmesh,cmeshes,updatePerson});render3={reset,resize,render}')});
+     'render3={reset,resize,render}', 'window.inspectStore=()=>({world,pmesh,cmeshes,updatePerson,aisleSigns,streaks:scene.getObjectByName("SpeedStreaks")});render3={reset,resize,render}')});
    if(url.pathname.startsWith('/assets/')&&url.pathname.endsWith('.glb'))
      return route.fulfill({path:url.pathname.slice(1)});
    const file=url.href===three?'build/three.module.js':url.pathname.split('0.160.1/')[1];
@@ -197,7 +197,29 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
    await page.waitForTimeout(750);
    expect(await page.evaluate(()=>!!render3 && inspectStore().pmesh.crate.visible)).toBe(true);
    await page.screenshot({path:test.info().outputPath(label+'.png')});
+   if(label==='stocking'){
+     expect(await page.evaluate(()=>inspectStore().aisleSigns[1].userData.count)).toBe(1);
+     await expect(page.locator('#context')).toHaveText('Stock Bakery ×1');
+     await page.evaluate(()=>{inventory=[1,1,1];doAction()});
+     await expect(page.locator('#toast.delivery')).toHaveText('Bakery ×3+300');
+     await page.waitForFunction(()=>inspectStore().aisleSigns[1].userData.count===0);
+     await expect(page.locator('#context')).toBeHidden();
+     await page.waitForTimeout(230);
+     await page.screenshot({path:test.info().outputPath('delivery.png')});
+   }
  }
+ await page.evaluate(()=>{Object.assign(player,{x:3,z:1.6});inventory=[];immunity=100});
+ await page.keyboard.down('d');
+ await page.waitForFunction(()=>inspectStore().streaks.visible);
+ await page.waitForTimeout(180);
+ await page.screenshot({path:test.info().outputPath('running.png')});
+ await page.keyboard.up('d');
+ await page.waitForFunction(()=>!inspectStore().streaks.visible);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.keyboard.down('a');
+ await page.waitForTimeout(220);
+ expect(await page.evaluate(()=>inspectStore().streaks.visible)).toBe(false);
+ await page.keyboard.up('a');
  expect(errors).toEqual([]);
 });
 
@@ -226,6 +248,8 @@ for(const mobile of [false,true]){
    await page.locator('#menuMusic').click();
    await page.waitForFunction(()=>audio.track?.currentTime>.12 && !audio.track.paused);
    expect(await page.evaluate(()=>audio.track.loop)).toBe(true);
+   await expect(page.locator('#menuMusic .beatMeter')).toBeVisible();
+   await page.waitForFunction(()=>document.querySelector('#menuMusic i').style.transform.startsWith('scaleY'));
    const clerk=mobile?'yuki':'bruno';
    await page.locator('[data-char="'+(mobile?2:1)+'"]').click();
    await page.locator('#start').click();
@@ -243,6 +267,7 @@ for(const mobile of [false,true]){
    await page.waitForFunction(t=>audio.track.currentTime>t+.12,pausedAt);
    await page.locator('#mute').click();
    expect(await page.evaluate(()=>audio.track.paused)).toBe(true);
+   await expect(page.locator('#mute .beatMeter')).toBeHidden();
    expect(errors).toEqual([]);
    await page.close();
  });
