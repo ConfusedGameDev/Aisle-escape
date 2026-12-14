@@ -54,3 +54,20 @@ test('stocking, recovery and customer interruption',async({page})=>{
  });
  expect(result).toEqual({loaded:1,dropped:true,recovered:1,delivered:1,score:100,interrupted:true});
 });
+
+test('actual Three.js renderer stays active through a shift',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',r=>r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:readFileSync('node_modules/three/build/three.module.js','utf8')}));
+ await page.route('https://esm.sh/**',r=>r.abort());
+ await page.setContent(html);
+ await expect(page.locator('#rendererlabel')).toHaveText('THREE.JS / 3D',{timeout:15000});
+ await page.locator('#start').click();
+ await expect(page.locator('#hud')).toBeVisible();
+ await page.evaluate(()=>{Object.assign(player,STORAGE);elapsed=10;doAction();const dept=inventory[0];Object.assign(player,TARGET(DEPTS[dept]));elapsed+=1;doAction();});
+ await page.waitForTimeout(500);
+ expect(await page.evaluate(()=>({active:!!render3,stocked}))).toEqual({active:true,stocked:1});
+ await page.locator('#pause').click();
+ await page.locator('#resume').click();
+ expect(await page.evaluate(()=>!!render3)).toBe(true);
+ expect(errors).toEqual([]);
+});
