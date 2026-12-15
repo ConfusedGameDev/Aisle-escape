@@ -39,3 +39,11 @@ A visually distinctive, polished supermarket stealth/stockroom game. The origina
 - Production, GitHub main and local main matched db7371fe194ea0eb14d3bbfcddc88c838ad85917 (PR #3 merged). Branch art/product-labels has uncommitted packaging changes. No deployment or preview URL.
 - Regenerated market.blend and market.glb with Blender 5.3. Reviewed local art/products.png. Build and character checks passed. All 23 original mesh names and vertex colors present. Tallest product 0.536 fits 0.57 shelf clearance.
 - Next check product readability at gameplay scale on desktop and phone with the ink shader. Interactive regression and audio remain unverified here.
+
+## Bakery and in-game review
+- Published packaging to art/product-labels at fb165e36775e4488c70fffd48ea17026f615117d. Local follow-up elongates the bakery loaves and adds angled cuts. No production changes.
+- Local build passed. Edge screenshots at 1200x720 and emulated 390x844 confirmed the opening bakery view. Also checked Dairy, Drinks, Snacks and Household with temporary test-only spawn positions at 780x560. The camera favors caps and silhouettes. Local captures in art/game*.png and art/aisle*.png are ignored by Git.
+- Next review the repeated FRESH endcap copy across departments. Full shift, physical phone and audio still unverified.
+
+## Owner release preference (2026-12-15)
+For completed changes, merge into main after relevant checks, monitor the production deployment for the merged commit, verify the live game, and notify the owner with the test URL when ready. The owner has authorized this workflow for future updates.

@@ -48,11 +48,17 @@ for i,c in enumerate(['a9ef25','ff922c','28d8fa','a76aff','ff438e','ffe238']):
             s(col,x,.145,z,.143,.15,.143,n=8,rows=4)
             s('49a439',x+.032,.302,z,.083,.028,.043,1,-.52,6,4)
     elif i==1:
-        s('c57630',0,.14,0,.235,.14,.23,.56)
-        s(gold,0,.247,0,.239,.104,.234,.61)
-        for x in [-.12,0,.12]:
-            s('ffe294',x,.341,0,.031,.017,.14,n=6,rows=4)
-        block(p,white,0,.156,.232,.19,.054,.012)
+        # Long axis follows the shelf. Turn the cuts across the crown.
+        s('b75921',0,.126,0,.314,.126,.186,.72)
+        s('ef8824',0,.188,0,.323,.14,.195,.78,0,12,8)
+        for x in [-.15,0,.15]:
+            y = .327 if x==0 else .31
+            start = len(p.vertices)
+            s('a74419',0,y,0,.043,.019,.12,n=8,rows=4)
+            s('ffeb9f',0,y+.009,0,.027,.018,.103,n=8,rows=4)
+            for j in range(start,len(p.vertices)):
+                u,h,v = p.vertices[j]
+                p.vertices[j] = (x+.866*u-.5*h,.5*u+.866*h,v-1.5*h*h)
     else:
         if i==2:  # Folded milk carton
             block(p,c,0,.19,0,.204,.19,.165)
