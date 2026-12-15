@@ -67,3 +67,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Checkout activity from ac448ddc37a4489a264e5a23815e0d60dd0522a2
 - Lanes 02 and 04 have animated cashiers and scanner lighting. Pairs of walkers queue at alternating lanes, advance, and leave on alert. Cart users continue shopping.
 - Build and all eight Edge tests passed, including queue advancement and restart. Staged checkout views in art/till1000.png and art/till390.png. Physical device testing and full-shift balance remain open.
+
+## Customer style from local 57d18596ea6014ad723371f686409b7734c017af
+- Rebuilt all five customer models using shared clerk face profiles and eye ribbons in tools/parts.py. Updated customer and cashier pivots, sneakers, jackets and cart reach. Playable character binaries untouched.
+- Verified all three rebuilt clerk mesh position buffers against shipped exports in an isolated Blender build. Local build and all eight Edge tests passed. Staged in-engine lineup beside Mika in art/style.png. GitHub connector last reported revoked authorization. Check remote main before publishing both local commits.

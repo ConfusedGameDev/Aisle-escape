@@ -139,125 +139,178 @@ for j in range(3):
 till(pink,0,.68,.57,1.94,.063,.018)
 counter.finish(mat)
 
-for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','563523'),
-                                     (gold,'804631','241931'),('a8e839','a56345','37204b'),
-                                     ('7961e6','efae84','dbd5fa')]):
+# Clerks and customers share a 1.698 eye line, .827 hip pivot and ink shapes.
+from parts import detail, face_profile, face_ribbon, ink_eye
+from math import sin, cos, tau
+ink, denim, snow = '241930','332942','fff9f3'
+styles = [
+    (pink,'bd764d','432846',aqua,'bc57d8'),
+    (aqua,'f4bd91','563523',gold,'12afaf'),
+    (gold,'804631','241931',purple,'e18c31'),
+    ('a8e839','a56345','37204b',pink,'9be93d'),
+    ('7961e6','efae84','dbd5fa','ff633d','7f57d9')]
+for i,(shirt,skin,hair,accent,iris) in enumerate(styles):
     x = -3-i*1.5
+    w = [1,1.06,1.14,.97,1.04][i]
     body = part('Shopper'+str(i),x)
-    s = body.shape
-    s(shirt,0,.94,0,.36,.412,.25,.66)
-    s(white,0,.76,0,.362,.043,.251,.65)
-    s(dark,0,1.23,0,.26,.096,.24,.67)
-    head = part('Look'+str(i),x)
-    s = head.shape
-    eyes, brows = [], []
-    s(skin,0,1.578,0,.423,.36,.35,.69,n=16)
-    s(hair,0,1.69,-.158,.462,.376,.312,.79)
-    for side in [-1,1]:
-        s(skin,side*.423,1.54,0,.075,.096,.066)
-        start = len(head.vertices)
-        s(white,side*.148,1.59,.335,.094,.113,.031)
-        s(dark,side*.148,1.59,.363,.056,.078,.021)
-        s(white,side*.148-.015,1.619,.384,.017,.021,.008,n=6,rows=4)
-        eyes.extend(range(start,len(head.vertices)))
-        start = len(head.vertices)
-        s(hair,side*.15,1.731,.317,.085,.023,.02,.6,side*.15)
-        brows.extend(range(start,len(head.vertices)))
-    s(skin,0,1.51,.349,.055,.044,.045)
-    start = len(head.vertices)
-    s(dark,0,1.425,.341,.067,.019,.016,1,(i-1)*.17)
-    mouth = range(start,len(head.vertices))
+    # Ribbed hem, high collar, zip, and contrasting tape on the jacket.
+    def band(color,y0,y1,a,b,depth):
+        body.profile(color,[(y0,a*w,depth,0,0),(y1,b*w,depth,0,0)],12)
+    band(ink,.738,.936,.27,.245,.194)
+    band(shirt,.843,1.38,.267,.236,.186)
+    band(shirt,1.38,1.45,.236,.125,.17)
+    band(ink,.816,.868,.284,.278,.202)
+    band(accent,.863,.89,.28,.277,.195)
+    band(denim,1.407,1.526,.155,.126,.145)
+    if i in (0,3):
+        detail(body,ink,0,1.138,.188,.017,.26,.012)
+        detail(body,white,0,1.315,.207,.02,.043,.009)
+    for d in [-1,1]:
+        detail(body,denim,d*.157,1.008,.155,.022,.084,.026,-d*.71)
+        detail(body,accent,d*.163,1.34,.133,.035,.092,.04,d*.55)
+    if i==3:
+        detail(body,ink,-.113,1.248,.178,.068,.061,.017,.62)
+        detail(body,accent,-.113,1.248,.196,.037,.034,.009,.62)
     if i==0:
-        s(hair,0,1.872,0,.448,.197,.371)
-        s(hair,0,2.08,-.155,.172,.162,.174)
-        s(gold,0,1.992,-.155,.178,.032,.178)
-        # Oversized bow, earrings and a diagonal satchel strap.
-        for side in [-1,1]:
-            s(aqua,side*.122,2.047,.045,.132,.104,.077,.63,side*.32)
-            s(gold,side*.451,1.447,.041,.042,.062,.042)
-        s(purple,0,2.047,.084,.067,.07,.061)
-        block(body,dark,0,.995,.25,.035,.383,.02,-.76)
-        block(body,purple,.179,.83,.26,.183,.125,.075,-.14)
-        block(body,gold,.179,.84,.337,.045,.036,.01)
+        detail(body,ink,0,1.163,.193,.031,.343,.027,-.68)
+        block(body,purple,.152,.968,.192,.164,.107,.069,-.12)
+        block(body,gold,.152,.968,.263,.04,.03,.012)
     elif i==1:
-        s(dark,0,1.894,0,.465,.19,.397,.68)
-        s(shirt,0,1.83,0,.481,.07,.411,.47)
-        s(shirt,0,1.827,.35,.37,.045,.27,.68)
-        s(gold,0,2.081,0,.062,.035,.062)
-        for side in [-1,1]:
-            s(purple,side*.452,1.607,0,.112,.18,.165,.74)
-            s(gold,side*.547,1.607,0,.041,.102,.099)
-        block(body,white,0,.976,.25,.025,.308,.014)
+        detail(body,denim,0,1.358,-.105,.272,.129,.191,0,.76)
+        for d in [-1,1]:
+            detail(body,white,d*.068,1.306,.193,.012,.096,.013,-d*.14)
+        block(body,'248caf',0,1.018,.18,.17,.076,.031)
+    elif i==2:
+        band(denim,1.106,1.246,.265,.257,.194)
+        band(snow,1.162,1.193,.269,.267,.2)
+        for d in [-1,1]:
+            detail(body,purple,d*.175,1.274,.155,.035,.175,.035,d*.12)
+        block(body,purple,0,1.165,-.209,.25,.28,.113)
+        block(body,aqua,0,1.062,-.31,.202,.11,.045)
+        block(body,gold,0,1.12,-.36,.162,.012,.008)
+    elif i==4:
+        band(purple,.626,1.096,.278,.247,.21)
+        band(ink,.608,.66,.286,.282,.219)
+        for y in [.756,.879,1.002]:
+            detail(body,gold,-.038,y,.211,.022,.023,.009)
+        detail(body,accent,0,1.434,0,.221,.081,.197,0,.72)
+        detail(body,accent,.124,1.232,.184,.07,.205,.031,-.11)
+        detail(body,gold,.14,1.087,.218,.07,.019,.01,-.11)
+    else:
+        detail(body,ink,0,1.169,-.187,.127,.139,.022,.65)
+        detail(body,accent,0,1.169,-.209,.071,.079,.014,.65)
+    body.finish(mat)
+
+    head = part('Look'+str(i),x)
+    h = .324 if i==2 else .303
+    face_profile(head,skin,h)
+    head.profile(hair,[(-.18,.162,.123,0,-.124),(-.088,h,.203,0,-.118),
+        (.081,h+.026,.25,0,-.085),(.18,h,.264,0,-.034),(.263,.231,.207,0,-.02),
+        (.292,.079,.084,0,0)],16)
+    eyes,brows=[],[]
+    detail(head,ink,0,.009,.277,.046,.024,.013)
+    for d in [-1,1]:
+        head.profile(skin,[(-.098,.026,.028,d*.304,-.032),
+            (-.065,.091,.054,d*.343,-.038),(-.012,.115,.049,d*.368,-.041),
+            (.014,.064,.026,d*.413,-.048),(.044,.008,.006,d*.516,-.05)],10)
+        detail(head,'a74d53',d*.388,-.029,.011,.06,.014,.008,-d*.32,.84)
+        ink_eye(head,d,[1.1,.94,.86,1.09,.92][i],[.16,.09,.12,.19,.045][i],
+                iris,ink,eyes,ink)
+        brows.extend(range(eyes[-1]+1,len(head.vertices)))
+        length=[.32,.135,.11,.212,.383][i]
+        head.profile(hair,[(-length,.013,.018,d*.344,.116),
+            (-length*.61,.063,.067,d*.301,.163),(.045,.057,.069,d*.277,.143),
+            (.185,.054,.074,d*.221,.128)],8)
+        detail(head,white,d*.307,-.049,.222,.012,.025,.009,d*.32)
+        if i in (0,3):
+            detail(head,gold,d*.354,-.091,.018,.029,.048,.029,.52)
+        if i==1:
+            detail(head,purple,d*.329,-.025,-.017,.069,.139,.136,0,.72)
+            detail(head,gold,d*.389,-.025,-.017,.023,.087,.082)
+        if i==3:
+            detail(head,pink,d*.26,.227,-.117,.117,.091,.115)
+            head.shape(hair,d*.361,.291,-.16,.18,.176,.18,.83)
+            detail(head,'9454aa',d*.394,.376,-.009,.05,.018,.016,d*.54)
+        if i==4:
+            # Open wire rims preserve the eyes and blink targets.
+            base=len(head.vertices)
+            for j in range(20):
+                t=tau*j/20
+                for k in range(5):
+                    v=tau*k/5
+                    head.vertices.append((d*.129+(.121+.012*cos(v))*cos(t),
+                                          -.322-.012*sin(v),(.098+.012*cos(v))*sin(t)))
+                    head.colors.append(tuple(a/255 for a in bytes.fromhex(ink))+(1,))
+                    def idx(a,b): return base+(a%20)*5+b%5
+                    head.faces.append((idx(j,k),idx(j+1,k),idx(j+1,k+1),idx(j,k+1)))
+            detail(head,ink,d*.249,.024,.246,.014,.014,.079)
+    detail(head,skin,0,-.059,.266,.022,.017,.02)
+    start=len(head.vertices)
+    face_ribbon(head,ink,[(-.082,-.108,-.092),(-.028,-.141,-.111),
+        (.033,-.138,-.107),(.082,-.103,-.092)],.016)
+    mouth=range(start,len(head.vertices))
+    if i==0:
+        head.shape(hair,0,.319,-.157,.165,.148,.17,.83)
+        for d in [-1,1]:
+            detail(head,aqua,d*.099,.29,.047,.109,.087,.068,d*.38)
+        detail(head,purple,0,.29,.11,.053,.056,.047)
+    elif i==1:
+        head.profile(denim,[(.118,.346,.312,0,0),(.2,.346,.324,0,0),
+            (.342,.22,.23,0,-.028),(.364,.077,.108,0,-.02)],16)
+        detail(head,aqua,0,.159,.243,.337,.028,.242,0,.77)
+        detail(head,gold,0,.264,.291,.06,.054,.02,.7)
     elif i==2:
         for j in range(5):
-            s(hair,(j-2)*.17,1.87-abs(j-2)*.036,.113,.165,.189,.207)
-        s(white,0,1.844,-.033,.461,.043,.435)
-        for side in [-1,1]:
-            block(body,purple,side*.213,1.096,.195,.046,.218,.048,side*.16)
-            block(head,dark,side*.15,1.598,.395,.134,.088,.022)
-            block(head,aqua,side*.15,1.624,.42,.061,.012,.008,-.45)
-        block(head,dark,0,1.612,.395,.052,.018,.021)
-        block(body,purple,0,1.008,-.254,.306,.331,.137)
-        block(body,aqua,0,.912,-.392,.233,.137,.046)
-        block(body,gold,0,.985,-.441,.184,.014,.008)
-    elif i==3:
-        # Twin puffs and a varsity jacket.
-        s(hair,0,1.865,-.044,.456,.21,.403)
-        for side in [-1,1]:
-            s(pink,side*.36,1.914,-.114,.137,.13,.14)
-            s(hair,side*.47,1.992,-.151,.241,.221,.224,.82)
-            s(gold,side*.455,1.448,.052,.042,.061,.045)
-        block(body,dark,0,1.004,.249,.021,.279,.015)
-        body.shape(pink,-.163,1.097,.235,.075,.076,.026,.55,.78)
-        block(body,dark,0,.988,-.252,.133,.16,.022,.36)
-        block(body,white,0,.988,-.277,.06,.083,.012,.36)
-    else:
-        # Silver bob, round glasses and a knitted scarf.
-        s(hair,0,1.866,-.035,.48,.218,.416,.69)
-        s(hair,-.12,1.82,.249,.312,.119,.149,.85,-.26)
-        for side in [-1,1]:
-            s(hair,side*.403,1.652,-.065,.109,.284,.244)
-            s(dark,side*.15,1.59,.381,.137,.137,.024)
-            s('cdfafb',side*.15,1.59,.403,.109,.109,.015)
-            start = len(head.vertices)
-            s(dark,side*.15,1.595,.421,.044,.069,.012)
-            eyes.extend(range(start,len(head.vertices)))
-        block(head,dark,0,1.61,.392,.045,.017,.017)
-        body.shape('ff633d',0,1.267,0,.337,.108,.314,.64)
-        block(body,'ff633d',.137,1.03,.265,.079,.246,.046,-.12)
-        block(body,gold,.16,.854,.314,.079,.02,.013,-.12)
-    # Pivot just above the collar. Keep expression keys on the head alone.
-    head.vertices = [(u,v,h-1.35) for u,v,h in head.vertices]
-    face = head.finish(mat)
-    face.location.z = 1.35
+            head.shape(hair,(j-2)*.116,.233-abs(j-2)*.02,.126,.117,.134,.152,.8)
+        detail(head,snow,0,.162,0,.36,.039,.318,0,.62)
+        for d in [-1,1]:
+            detail(head,ink,d*.126,.008,.306,.124,.078,.019)
+            detail(head,aqua,d*.135,.024,.33,.059,.009,.005,-.52)
+    elif i==4:
+        detail(head,ink,0,.013,.325,.023,.009,.009)
+        head.profile(hair,[(-.326,.273,.175,0,-.151),(-.165,.345,.209,0,-.123),
+            (.11,.32,.221,0,-.094),(.252,.234,.201,0,-.064)],12)
+    if i in (0,3,4):
+        for j in range(4):
+            u=(j-1.5)*.108
+            head.profile(hair,[(.108+.017*(j%2),.009,.009,u-.054,.259-abs(u)*.25),
+                (.181,.083,.061,u,.209-abs(u)*.25),(.256,.082,.067,u+.035,.121)],8)
+    face=head.finish(mat)
+    face.location.z=1.698
     face.shape_key_add(name='Basis')
-    notice = face.shape_key_add(name='Notice')
-    blink = face.shape_key_add(name='Blink')
+    notice=face.shape_key_add(name='Notice',from_mix=False)
+    blink=face.shape_key_add(name='Blink',from_mix=False)
     for j in eyes:
-        point = notice.data[j].co
-        point.z = .24+(point.z-.24)*1.12
-        point = blink.data[j].co
-        point.z = .24+(point.z-.24)*.09
+        notice.data[j].co.z*=1.12
+        blink.data[j].co.z*=.09
     for j in brows:
-        notice.data[j].co.z += .044
-        notice.data[j].co.y -= .025
+        notice.data[j].co.z+=.023
+        notice.data[j].co.y-=.012
     for j in mouth:
-        point = notice.data[j].co
-        point.x *= .8
-        point.z = .075+(point.z-.075)*2.8
-        point.y -= .014
-    body.finish(mat)
-    for side,tag in [(-1,'L'),(1,'R')]:
-        arm = Part('Sleeve'+tag+str(i),None,x+side*.43,1.16,0)
-        arm.shape(shirt,0,-.149,0,.136,.229,.145,.68)
-        if i==3:
-            block(arm,white,0,-.163,0,.138,.031,.146)
-        arm.shape(skin,0,-.407,0,.111,.132,.114,.75)
+        point=notice.data[j].co
+        point.x*=.65
+        point.z=-.116+(point.z+.116)*1.83
+        point.y-=.01
+
+    for d,tag in [(-1,'L'),(1,'R')]:
+        arm=Part('Sleeve'+tag+str(i),None,x+d*.293,1.355,0)
+        arm.profile(shirt,[(-.464,.081,.085,0,0),(-.244,.108,.103,0,0),
+            (-.066,.118,.125,0,0),(.032,.093,.096,0,0),(.067,.044,.054,0,0)],10)
+        for y,col,r in [(-.46,denim,.089),(-.391,accent,.099),(-.161,white if i==3 else shirt,.121)]:
+            arm.profile(col,[(y-.021,r,r,0,0),(y+.021,r,r,0,0)],10)
+        arm.shape(skin,0,-.536,0,.084,.112,.083,.74,n=8,rows=4)
+        detail(arm,skin,-d*.058,-.535,.052,.042,.062,.041,.24,.84)
         arm.finish(mat)
-        leg = Part('Shoe'+tag+str(i),None,x+side*.18,.55,0)
-        leg.shape(dark,0,-.19,0,.144,.25,.148,.62)
-        block(leg,shirt,0,-.422,.075,.165,.095,.245)
-        block(leg,white,0,-.513,.075,.171,.037,.251)
+        leg=Part('Shoe'+tag+str(i),None,x+d*.143,.827,0)
+        leg.profile(denim,[(-.68,.091,.1,0,0),(-.413,.125,.122,0,0),
+            (-.326,.11,.119,0,.01),(-.092,.134,.146,0,0),(.041,.117,.122,0,0)],10)
+        detail(leg,ink,0,-.762,.054,.142,.064,.219)
+        detail(leg,snow,0,-.746,.054,.144,.042,.222)
+        detail(leg,shirt,0,-.685,.058,.137,.076,.207)
+        detail(leg,ink,0,-.623,-.026,.121,.086,.122)
+        detail(leg,accent,0,-.605,-.023,.122,.035,.129)
+        for y in [-.64,-.612]:
+            detail(leg,white,0,y,.122,.072,.011,.025)
         leg.finish(mat)
 
 for area in bpy.context.screen.areas:

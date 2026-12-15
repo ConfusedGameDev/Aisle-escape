@@ -145,7 +145,7 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
      const a={...customers[i],x:5,z:0,angle:0,walk:4};
      updatePerson(a,m,false);
      const grip=m.arms.every(arm=>{
-       const hand=arm.position.clone().set(0,-.407,0).applyQuaternion(arm.quaternion).add(arm.position);
+       const hand=arm.position.clone().set(0,-.536,0).applyQuaternion(arm.quaternion).add(arm.position);
        return Math.abs(hand.z-(m.cart.position.z-.46*m.cart.scale.z))<.01 &&
          Math.abs(hand.y-1.076)<.01 && Math.abs(hand.x)<.41;
      });
@@ -186,12 +186,12 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
      const notice=m.head.morphTargetDictionary.Notice;
      const reacts=m.head.morphTargetInfluences[notice]===1&&m.ex.visible&&
        Math.abs(m.head.rotation.y)>.1&&
-       (m.cart?m.arms.every(arm=>Math.abs(arm.rotation.x+Math.atan2(.398,.084))<.01)
+       (m.cart?m.arms.every(arm=>Math.abs(arm.rotation.x+Math.atan2(.458,.279))<.01)
               :m.arms[0].rotation.z<0);
-     const start=a.z+m.legs[0].position.z-.55*Math.sin(m.legs[0].rotation.x);
+     const start=a.z+m.legs[0].position.z-.827*Math.sin(m.legs[0].rotation.x);
      a.alert=0;a.walk=.75;a.z+=.15;
      updatePerson(a,m,false);
-     const end=a.z+m.legs[0].position.z-.55*Math.sin(m.legs[0].rotation.x);
+     const end=a.z+m.legs[0].position.z-.827*Math.sin(m.legs[0].rotation.x);
      return reacts&&!m.ex.visible&&m.head.morphTargetInfluences[notice]===0&&
        m.arms[0].rotation.z===0&&Math.abs(start-end)<.001;
    });

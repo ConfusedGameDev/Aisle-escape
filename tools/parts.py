@@ -64,3 +64,47 @@ class Part:
                     a,b = start+i,start+(i+1)%n
                     self.faces.append((a-n,b-n,b,a))
         self.faces.extend([tuple(reversed(range(base,base+n))),tuple(range(start,start+n))])
+
+
+# Shared clerk and customer portrait geometry.
+def detail(p,col,x,y,z,a,b,c,tilt=0,e=.42):
+    # Spend geometry on silhouettes instead of small badges and stitches.
+    tiny = min(a,b,c)<.021 and e<.8
+    p.shape(col,x,y,z,a,b,c,e,tilt,6 if tiny else 8,4)
+
+def face_profile(head,skin,h):
+    head.profile(skin,[(-.227,.096,.106,0,.077),(-.202,h*.61,.196,0,.037),
+        (-.154,h*.835,.235,0,.021),(-.094,h*.956,.26,0,.006),(.016,h,.27,0,0),(.16,h*.97,.256,0,0),
+        (.236,.19,.194,0,0),(.247,.09,.101,0,0)],24)
+
+def face_ribbon(head,col,sections,depth):
+    base=len(head.vertices)
+    for j,(u,lo,hi) in enumerate(sections):
+        for y in [lo,hi]:
+            z=.27-.106*y*y-1.47*u*u
+            head.vertices.append((u,-z-depth,y))
+            head.colors.append(tuple(k/255 for k in bytes.fromhex(col))+(1,))
+        if j:
+            k=base+2*j
+            face=(k-2,k,k+1,k-1)
+            head.faces.append(face if u>sections[0][0] else face[::-1])
+
+def ink_eye(head,d,height,slope,iris,brow,eyes,ink):
+    def eye(c,points,depth):
+        face_ribbon(head,c,[(d*u,lo*height+slope*(u-.12),hi*height+slope*(u-.12))
+                  for u,lo,hi in points],depth)
+    eye_start=len(head.vertices)
+    eye(ink,[(.004,-.017,.035),(.046,-.056,.063),(.14,-.076,.08),
+             (.203,-.044,.062),(.228,-.018,.048),(.269,.061,.089)],.014)
+    eye('fff9f3',[(.029,-.013,.012),(.06,-.045,.035),(.139,-.051,.047),
+        (.19,-.033,.041),(.221,-.004,.032)],.022)
+    x=d*.105
+    z=.27-1.47*x*x+.029
+    detail(head,ink,x,-.003,z,.051,.059*height,.013,0,.96)
+    detail(head,iris,
+           x,-.008,z+.011,.039,.047*height,.008,0,.96)
+    detail(head,ink,x,.002,z+.019,.021,.035*height,.004,0,.94)
+    detail(head,'ffffff',x-.012,.018*height,z+.024,.012,.014*height,.004)
+    eyes.extend(range(eye_start,len(head.vertices)))
+    eye(brow,
+        [(.038,.086,.11),(.104,.101,.149),(.171,.11,.139),(.215,.086,.092)],.021)
