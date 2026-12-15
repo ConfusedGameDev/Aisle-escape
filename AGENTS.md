@@ -47,3 +47,7 @@ A visually distinctive, polished supermarket stealth/stockroom game. The origina
 
 ## Owner release preference (2026-12-15)
 For completed changes, merge into main after relevant checks, monitor the production deployment for the merged commit, verify the live game, and notify the owner with the test URL when ready. The owner has authorized this workflow for future updates.
+
+## Shopper pass from 03cc007ece8da4d548c46a03541d25a1d258b95b
+- Updated all three Blender outfits. Shoppers 0, 4 and 5 push stocked carts. Basket clearance is visual and can change the rendered heading near shelves. AI, detection, and collision rules remain unchanged.
+- Local build and all seven Edge tests passed, including grip, grounded wheels and bakery clearance. Reviewed staged in-engine lineup in art/crew.png. No physical phone test. Next check crowded turns and cart overlap in normal play.
