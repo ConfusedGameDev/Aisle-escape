@@ -75,3 +75,9 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Customer stride from local ad27d36
 - Split leg meshes into thighs, shins and shoes with independent knee and ankle rotations. Added rear garment, hair and accessory detail for the overhead view.
 - Build and all eight Edge tests passed. Added world-space shoe placement checks across both stance phases for eight shoppers. Staged rear view in art/backAfter.png. Physical phone performance remains unverified.
+
+## Timed service release (2026-12-15)
+- Gameplay commit c0a6596353164731c3061fdcb87d9c1066caca19 builds on deployed d60f159. Staffed lanes 2 and 4 issue timed calls alongside shopper queues. Shift stars require 1500, 3200 and 5000 points.
+- Local packaged preview at https://aisle.test/ via Playwright interception. Production target https://aisle-escape.vercel.app/ per owner approval.
+- Build and all 12 Chrome tests passed including desktop and touch emulation, simultaneous tickets, expiry, dropped-item recovery, queue behavior and rating cutoffs. Checked screenshots and moved the till sign clear of the clerk.
+- Next test full shifts on a physical phone and tune scoring from completion times. Audio quality and phone performance remain unverified.
