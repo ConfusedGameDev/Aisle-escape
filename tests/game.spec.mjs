@@ -483,6 +483,13 @@ for(const mobile of [false,true]){
    const interact=()=>mobile?page.locator('#action').tap():page.keyboard.press('e');
    await interact();
    await expect(page.locator('#requests')).toContainText('Deliver Drinks');
+   await page.evaluate(()=>{dropStock(true);player.z-=2.5;});
+   await expect(page.locator('#requests')).toContainText('↓ Recover Drinks');
+   await page.screenshot({path:test.info().outputPath('recover.png')});
+   await page.evaluate(()=>{Object.assign(player,TARGET(DEPTS[3]));lastAction=-1;});
+   await expect(page.locator('#actionLabel')).toHaveText('PICK UP');
+   await interact();
+   await expect(page.locator('#requests')).toContainText('Deliver Drinks');
    await page.evaluate(()=>{Object.assign(player,TILLS[0]);order.due=elapsed+8;lastAction=-1;});
    await expect(page.locator('#requests')).toContainText('Angry');
    await expect(page.locator('#actionLabel')).toHaveText('SERVE');
@@ -512,3 +519,24 @@ for(const mobile of [false,true]){
    await page.close();
  });
 }
+
+test('register recovery wins over closer stock and clears on timeout',async({page})=>{
+ await page.route('https://**/*',route=>route.abort());
+ await page.setContent(html);
+ await page.locator('#start').click();
+ const result=await page.evaluate(()=>{
+   startCall();order.dept=2;order.picked=true;
+   const other={x:player.x,z:player.z,items:[0]};
+   const wanted={x:player.x+1.2,z:player.z,items:[1,2]};
+   piles=[other,wanted];
+   inventory=Array(CLERKS[selected].cap-1).fill(0);
+   const prompt=context().text;
+   doAction();
+   const picked=orderReady() && wanted.items.join()==='1' && other.items.join()==='0';
+   dropStock();
+   const marked=!!recoveryPile();
+   elapsed=order.due;serviceTimers();
+   return {prompt,picked,marked,cleared:recoveryPile()===null};
+ });
+ expect(result).toEqual({prompt:'Recover register item',picked:true,marked:true,cleared:true});
+});
