@@ -106,6 +106,9 @@ for d in [-1,1]:
         block(cart,aqua,(j-2)*.14,.708,d*.52,.022,.205,.018)
 block(cart,dark,0,.489,0,.39,.048,.55)
 block(cart,pink,0,1.076,-.46,.456,.05,.05)
+for side in [-1,1]:
+    block(cart,dark,side*.35,.99,-.46,.027,.088,.027)
+    block(cart,gold,side*.32,1.076,-.46,.11,.054,.054)
 cart.finish(mat)
 
 for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','563523'),(gold,'804631','241931')]):
@@ -120,21 +123,44 @@ for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','5
     for side in [-1,1]:
         s(skin,side*.423,1.54,0,.075,.096,.066)
         s(white,side*.148,1.59,.335,.094,.113,.031)
-        s(dark,side*.148,1.59,.363,.049,.078,.021)
+        s(dark,side*.148,1.59,.363,.056,.078,.021)
+        s(white,side*.148-.015,1.619,.384,.017,.021,.008,n=6,rows=4)
         s(hair,side*.15,1.731,.317,.085,.023,.02,.6,side*.15)
     s(skin,0,1.51,.349,.055,.044,.045)
-    s(dark,0,1.425,.33,.067,.019,.016)
+    s(dark,0,1.425,.33,.067,.019,.016,1,(i-1)*.17)
     if i==0:
         s(hair,0,1.872,0,.448,.197,.371)
         s(hair,0,2.08,-.155,.172,.162,.174)
         s(gold,0,1.992,-.155,.178,.032,.178)
+        # Oversized bow, earrings and a diagonal satchel strap.
+        for side in [-1,1]:
+            s(aqua,side*.122,2.047,.045,.132,.104,.077,.63,side*.32)
+            s(gold,side*.451,1.447,.041,.042,.062,.042)
+        s(purple,0,2.047,.084,.067,.07,.061)
+        block(body,dark,0,.995,.25,.035,.383,.02,-.76)
+        block(body,purple,.179,.83,.26,.183,.125,.075,-.14)
+        block(body,gold,.179,.84,.337,.045,.036,.01)
     elif i==1:
         s(dark,0,1.894,0,.465,.19,.397,.68)
         s(shirt,0,1.83,0,.481,.07,.411,.47)
+        s(shirt,0,1.827,.35,.37,.045,.27,.68)
+        s(gold,0,2.081,0,.062,.035,.062)
+        for side in [-1,1]:
+            s(purple,side*.452,1.607,0,.112,.18,.165,.74)
+            s(gold,side*.547,1.607,0,.041,.102,.099)
+        block(body,white,0,.976,.25,.025,.308,.014)
     else:
         for j in range(5):
             s(hair,(j-2)*.17,1.87-abs(j-2)*.036,.113,.165,.189,.207)
         s(white,0,1.844,-.033,.461,.043,.435)
+        for side in [-1,1]:
+            block(body,purple,side*.213,1.096,.195,.046,.218,.048,side*.16)
+            block(body,dark,side*.15,1.598,.395,.134,.088,.022)
+            block(body,aqua,side*.15,1.624,.42,.061,.012,.008,-.45)
+        block(body,dark,0,1.612,.395,.052,.018,.021)
+        block(body,purple,0,1.008,-.254,.306,.331,.137)
+        block(body,aqua,0,.912,-.392,.233,.137,.046)
+        block(body,gold,0,.985,-.441,.184,.014,.008)
     body.finish(mat)
     for side,tag in [(-1,'L'),(1,'R')]:
         arm = Part('Sleeve'+tag+str(i),None,x+side*.43,1.16,0)

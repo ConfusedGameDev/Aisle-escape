@@ -450,14 +450,45 @@ function dressShopper(m,id){
     if(child!==m.ex && child!==m.crate && child.material!==shMat) child.visible=false;
   }
   m.g.add(body);
+  if(id===0||id===4||id===5){
+    const cart=market.getObjectByName('Cart').clone();
+    cart.name='ShoppingCart';
+    cart.scale.set(.9,1,.9);
+    cart.position.set(0,0,.812);
+    m.cart=cart;
+    m.g.add(cart);
+    shadow(m.g,0,.812,.42,.57);
+    const groceries=id===0?[2,1]:id===4?[4,3]:[5,0];
+    groceries.forEach((product,k)=>{
+      const item=market.getObjectByName('Product'+product).clone();
+      item.position.set(0,.54,k===0?.226:-.226);
+      item.scale.setScalar(.88);
+      item.rotation.y=k===0?.16:-.16;
+      cart.add(item);
+    });
+  }
   for(const [i,side] of ['L','R'].entries()){
     for(const [parts,prefix] of [[m.arms,'Sleeve'],[m.legs,'Shoe']]){
       const limb=clone(prefix+side);
       limb.position.copy(parts[i].position);
+      if(m.cart&&parts===m.arms)limb.position.x=i===0?-.34:.34;
       m.g.add(limb);
       parts[i]=limb;
     }
   }
+}
+// Test the basket and front wheels against fixtures without moving the AI.
+function poseCart(a,m){
+  for(let step=0;step<=12;step++){
+    const turn=step===0?0:Math.ceil(step/2)*(step%2?1:-1)*Math.PI/6;
+    const yaw=a.angle+turn,dx=Math.sin(yaw),dz=Math.cos(yaw);
+    if(blocked(a.x+.54*dx,a.z+.54*dz,.41)||
+       blocked(a.x+1.035*dx,a.z+1.035*dz,.465))continue;
+    m.g.rotation.y=yaw;
+    break;
+  }
+  // Shoulder to handle is 0.398 forward and 0.084 down.
+  m.arms[0].rotation.x=m.arms[1].rotation.x=-Math.atan2(.398,.084);
 }
 function installMarket({scene:kit}){
   const required=['Rack','Cart',...DEPTS.map((_,i)=>'Product'+i)];
@@ -485,9 +516,9 @@ function installMarket({scene:kit}){
   cmeshes.forEach((m,i)=>dressShopper(m,customers[i].id));
 }
 let pmesh=null,cmeshes=[],pmeshPiles=[];function reset(){actors.clear();pmesh=player?makePerson(player,true):null;cmeshes=customers.map(c=>{const m=makePerson(c,false);if(market)dressShopper(m,c.id);return m});pmeshPiles=[]}
-function gLocal(g,node){return g.worldToLocal(node.getWorldPosition(new T.Vector3()));}function updatePerson(a,m,isPlayer){const distance=m.lastWalk<0?0:Math.hypot(a.x-m.g.position.x,a.z-m.g.position.z);m.g.position.set(a.x,0,a.z);m.g.rotation.y=a.angle;let moving=Math.abs(a.walk-m.lastWalk)>.0001;m.lastWalk=a.walk;let stride=moving?Math.sin(a.walk*(isPlayer&&selected===0?1.8:1.4))*(isPlayer&&selected===1?.38:.55):0;m.legs[0].rotation.x=stride;m.legs[1].rotation.x=-stride;m.arms[0].rotation.x=isPlayer&&inventory.length?-1.15:-stride*.65;m.arms[1].rotation.x=isPlayer&&inventory.length?-1.15:stride*.65;m.crate.visible=isPlayer&&inventory.length>0;if(m.crate.visible)m.products.forEach((b,i)=>{b.visible=i<inventory.length;b.material=material(DEPTS[inventory[i%inventory.length]].color)});m.ex.visible=!isPlayer&&(a.alert>.08||escort?.customer===a);if(m.ex.visible){const guided=escort?.customer===a,urgency=guided?1:a.alert;const pulse=reduceMotion.matches?1:1+.10*urgency*Math.sin(performance.now()/100);const size=(.42+.28*urgency)*pulse;m.ex.scale.set(size,size,1);m.ex.position.y=2.3+(reduceMotion.matches?0:.08*urgency*Math.sin(performance.now()/160));}if(isPlayer&&m.mixer){
+function gLocal(g,node){return g.worldToLocal(node.getWorldPosition(new T.Vector3()));}function updatePerson(a,m,isPlayer){const distance=m.lastWalk<0?0:Math.hypot(a.x-m.g.position.x,a.z-m.g.position.z);m.g.position.set(a.x,0,a.z);m.g.rotation.y=a.angle;let moving=Math.abs(a.walk-m.lastWalk)>.0001;m.lastWalk=a.walk;let stride=moving?Math.sin(a.walk*(isPlayer&&selected===0?1.8:1.4))*(isPlayer&&selected===1?.38:.55):0;m.legs[0].rotation.x=stride;m.legs[1].rotation.x=-stride;m.arms[0].rotation.x=isPlayer&&inventory.length?-1.15:-stride*.65;m.arms[1].rotation.x=isPlayer&&inventory.length?-1.15:stride*.65;if(m.cart)poseCart(a,m);m.crate.visible=isPlayer&&inventory.length>0;if(m.crate.visible)m.products.forEach((b,i)=>{b.visible=i<inventory.length;b.material=material(DEPTS[inventory[i%inventory.length]].color)});m.ex.visible=!isPlayer&&(a.alert>.08||escort?.customer===a);if(m.ex.visible){const guided=escort?.customer===a,urgency=guided?1:a.alert;const pulse=reduceMotion.matches?1:1+.10*urgency*Math.sin(performance.now()/100);const size=(.42+.28*urgency)*pulse;m.ex.scale.set(size,size,1);m.ex.position.y=2.3+(reduceMotion.matches?0:.08*urgency*Math.sin(performance.now()/160));}if(isPlayer&&m.mixer){
 updateClerk(m,distance);
-if(m.socket){m.socket.updateWorldMatrix(true,false);m.crate.position.copy(gLocal(m.g,m.socket));} }else if(isPlayer){m.g.position.y=moving?Math.abs(Math.sin(a.walk*1.4))*.055:Math.sin(performance.now()/450)*.012;m.g.rotation.z=moving?Math.sin(a.walk*1.4)*.035:0;}}
+if(m.socket){m.socket.updateWorldMatrix(true,false);m.crate.position.copy(gLocal(m.g,m.socket));} }else if(isPlayer){m.g.position.y=m.cart?0:moving?Math.abs(Math.sin(a.walk*1.4))*.055:Math.sin(performance.now()/450)*.012;m.g.rotation.z=m.cart?0:moving?Math.sin(a.walk*1.4)*.035:0;}}
 function resize(){
   camera.clearViewOffset();
   camera.aspect=innerWidth/innerHeight;
