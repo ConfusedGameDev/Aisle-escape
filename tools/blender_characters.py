@@ -414,19 +414,32 @@ for name in ['mika','bruno','yuki']:
     for key in face.data.shape_keys.key_blocks[1:]:
         assert key.value == 0, key.name
         assert max((v.co-base.co).length for v,base in zip(key.data,face.data.shape_keys.key_blocks[0].data)) < .21, key.name
+    def joint_cap(center,radius,sign,stretch=1,offset=0):
+        # The two limb profiles meet tangentially at their common pivot.
+        # Compensate for the segment's baked scale so rotation preserves radius.
+        angles=(.24,.48,.72,.96,1.2,1.43,1.55)
+        rings=[(center+sign*radius*sin(t)/stretch,radius*cos(t),radius*cos(t),offset,0)
+               for t in angles]
+        return rings if sign>0 else rings[::-1]
+
     knees=[]
     ankles=[]
     for d in [-1,1]:
         leg = Part('Leg.L' if d<0 else 'Leg.R',None,d*hip*w,.827,0)
         thigh=leg
-        thigh.profile(skin,[(-.369,.031*w,.034*w,0,.01),(-.332,.058*w,.062*w,0,.01),
-            (-.171,.075*w,.081*w,0,0),(-.035,.078*w,.084*w,-d*.013,0)],10)
+        knee=.060*w
+        # Keep lateral stance in the limb shafts, away from the rotating caps.
+        thigh.profile(skin,joint_cap(-.326,knee,-1)+[
+            (-.326,knee,knee,0,0),(-.295,.062*w,.065*w,0,.001),
+            (-.242,.069*w,.075*w,0,.003),(-.166,.079*w,.085*w,0,.001),
+            (-.035,.081*w,.089*w,-d*.013,0)],16)
         leg=Part('Knee.L' if d<0 else 'Knee.R',thigh.obj,0,-.326,0)
         def lower(c,y1,y2,r,t):
-            leg.profile(c,[(y1,r,r,0,0),(y2,t,t,0,0)],10)
-        leg.profile(skin,[(-.61,.056*w,.056*w,0,0),(-.485,.057*w,.062*w,0,-.013),
-            (-.406,.064*w,.068*w,0,-.014),(-.326,.056*w,.061*w,0,.011),
-            (-.282,.028*w,.032*w,0,.01)],10)
+            leg.profile(c,[(y1,r,r,0,0),(y2,t,t,0,0)],12)
+        leg.profile(skin,[(-.61,.049*w,.051*w,0,0),(-.507,.055*w,.056*w,0,-.006),
+            (-.451,.063*w,.067*w,0,-.012),(-.411,.065*w,.069*w,0,-.011),
+            (-.372,.061*w,.063*w,0,-.004),(-.346,.060*w,.060*w,0,0),
+            (-.326,knee,knee,0,0)]+joint_cap(-.326,knee,1),16)
         thigh.profile(charcoal,[(-.136,.088*w,.097*w,0,0),(-.12,.092*w,.101*w,0,0),
             (-.046,.099*w,.102*w,-d*.012,0),(.023,.098*w,.1*w,-d*.03,0),
             (.081,.09*w,.09*w,-d*.05,0)],10)
@@ -458,33 +471,45 @@ for name in ['mika','bruno','yuki']:
             x,z,y=shin.vertices[i]
             shin.vertices[i]=(x*.864,z*.912,-.827+(y+.626)*.982)
         for i,(x,z,y) in enumerate(thigh.vertices):
-            thigh.vertices[i]=(x-d*.056*y/.615,z,y)
-        shin.vertices=[(x+d*.056*min(1,-y/.615),z,y+.326) for x,z,y in shin.vertices]
+            thigh.vertices[i]=(x+d*.030*min(1,-y/.295),z,y)
+        shin.vertices=[(x+d*(.030+.026*max(0,min(1,(-y-.346)/.269))),z,y+.326) for x,z,y in shin.vertices]
         parts.append(thigh.finish(material))
         knees.append(shin.finish(material))
         ankles.append(leg.finish(material))
+    radius=.86 if big else .69
+    fore_scale=1 if big else 1.17
     elbows=[]
     for d in [-1,1]:
         tag='.L' if d<0 else '.R'
         arm=Part('Arm'+tag,torso,d*shoulder*w,.255,0)
         size = 1.46 if big else 1
         sleeve = denim if ghost else snow
-        arm.profile(sleeve,[(-.278 if ghost else -.18,.126*size,.127*size,0,0),
-            (-.15,.137*size,.14*size,0,0),(-.044,.139*size,.135*size,0,0),
-            (.049,.104*size,.116*size,0,0),(.083,.051,.064,0,0)])
-        if not ghost:
-            detail(arm,skin,0,-.211,0,.092*size,.129,.093*size,0,.87)
+        elbow=(.106 if ghost else .085)*size
+        upper_cap=joint_cap(-.265,elbow,-1,1.16/radius)
+        cuff=[(-.265,elbow,elbow,0,0),(-.229,elbow*1.04,elbow*1.04,0,0)]
+        if ghost:
+            sleeve_base=upper_cap+cuff
+        else:
+            arm.profile(skin,upper_cap+cuff+[
+                (-.191,.096*size,.097*size,0,0),(-.145,.099*size,.101*size,0,0)],16)
+            sleeve_base=[(-.18,.126*size,.127*size,0,0)]
             arm.profile('dfbedd',[(-.193,.126*size,.129*size,0,0),(-.164,.136*size,.14*size,0,0)])
+        arm.profile(sleeve,sleeve_base+[
+            (-.15,.137*size,.14*size,0,0),(-.044,.139*size,.135*size,0,0),
+            (.049,.104*size,.116*size,0,0),(.083,.051,.064,0,0)],16)
         if big:
             detail(arm,plum,d*.196,-.061,0,.017,.052,.081)
             detail(arm,lemon,d*.211,-.06,0,.01,.031,.035)
         parts.append(arm.finish(material))
         fore=Part('Forearm'+tag,parts[-1],0,-.265,0)
         length=.379 if big else .244
+        belly=(.116 if ghost else .101)*size
         fore.profile(sleeve if ghost else skin,[
-            (-length+.048,.082*size,.084*size,0,0),(-.13,.119*size,.113*size,0,0),
-            (-.026,.106*size,.105*size,0,0),(.03,.075*size,.075*size,0,0),(.06,.033*size,.034*size,0,0)])
-        detail(fore,sleeve if ghost else skin,0,0,0,.105*size,.088,.099*size,0,.94)
+            (-length+.048,.079*size,.080*size,0,0),
+            (-length*.60,belly*.90,belly*.91,0,0),
+            (-length*.38,belly,belly,0,0),
+            (-length*.18,elbow*1.06,elbow*1.06,0,0),
+            (0,elbow,elbow,0,0)]+joint_cap(0,elbow,1,fore_scale/radius),16)
         detail(fore,ink,0,-length+.066,0,.099*size,.049,.11*size)
         detail(fore,charcoal,0,-length,0,.101*size,.092,.109*size,0,.73)
         detail(fore,lemon,0,-length,.103*size,.062*size,.054,.016)
@@ -495,10 +520,9 @@ for name in ['mika','bruno','yuki']:
     parts.extend(elbows)
     # Elbows remain on the ends of the lengthened sleeves.
     for upper,lower in zip(parts[4:6],parts[6:]):
-        radius=.86 if big else .69
         upper.data.transform(Matrix.Diagonal((radius,radius,1.16,1)))
         lower.location.z=-.265*1.16
-        lower.data.transform(Matrix.Diagonal((radius,radius,1 if big else 1.17,1)))
+        lower.data.transform(Matrix.Diagonal((radius,radius,fore_scale,1)))
     parts.extend(knees)
     parts.extend(ankles)
     animate(parts)

@@ -6,6 +6,28 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 for(const name of ['mika','bruno','yuki']){
   const bytes=await readFile('assets/characters/'+name+'.glb');
   const {scene,animations}=await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'');
+  // Check the mating rings in rest space before playing any animation.
+  // The knee flexes around X, so its ring is offset along that axis.
+  for(const side of ['L','R']){
+    for(const joint of ['Knee','Forearm']){
+      const lower=scene.getObjectByName(joint+side);
+      const center=joint==='Knee'?(side==='L'?-.03:.03):0;
+      const radii=[];
+      for(const mesh of [lower.parent,lower]){
+        const pos=mesh.geometry.attributes.position;
+        const y=mesh===lower?0:lower.position.y;
+        const ring=[];
+        for(let i=0;i<pos.count;i++){
+          if(Math.abs(pos.getY(i)-y)<1e-5)
+            ring.push(Math.hypot(pos.getX(i)-center,pos.getZ(i)));
+        }
+        assert(ring.length>=12,name+' missing joint contour on '+mesh.name);
+        radii.push(...ring);
+      }
+      assert(Math.min(...radii)>.04 && Math.max(...radii)-Math.min(...radii)<.001,
+        name+' mismatched joint contours at '+lower.name);
+    }
+  }
   const mixer=new AnimationMixer(scene);
   const box=new Box3(), position=new Vector3();
   for(const clip of animations){
