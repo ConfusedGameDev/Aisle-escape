@@ -379,3 +379,136 @@ for(const mobile of [false,true]){
    await page.close();
  });
 }
+
+test('patience, deadlines, rating cutoffs and pause use shift time',async({page})=>{
+ await page.route('https://**/*',route=>route.abort());
+ await page.setContent(html);
+ await page.locator('#start').click();
+ const data=await page.evaluate(()=>{
+   const ratings=[0,1499,1500,3199,3200,4999,5000].map(starsFor);
+   const sample=ticket(1,25,300);
+   const timeline=[0,10,19,25].map(t=>{
+     elapsed=sample.due-25+t;
+     return [mood(sample),payout(sample)];
+   });
+   newGame();
+   tick(0,10);
+   const first=order.till;
+   const c=customers[0];
+   immunity=0;catchPlayer(c);
+   const before=[remaining,payout(escort),payout(order)];
+   setMode('pause');tick(0,20);
+   const after=[remaining,payout(escort),payout(order)];
+   setMode('play');
+   tick(0,25);
+   const escortExpired=!escort && missed===1 && served===0 && score===0;
+   tick(0,10);
+   const tillExpired=!order && missed===2 && score===0;
+   tick(0,10);
+   const second=order.till;
+   remaining=.05;tick(.1);
+   const result=[mode,remaining,score,missed];
+   newGame();
+   const reset=[mode,remaining,missed,deliveries,score,order,escort];
+   return {ratings,timeline,first,second,before,after,escortExpired,tillExpired,result,reset};
+ });
+ expect(data.ratings).toEqual([0,0,1,1,2,2,3]);
+ expect(data.timeline).toEqual([[0,300],[1,180],[2,75],[2,0]]);
+ expect(data.first).toBe(0);
+ expect(data.second).toBe(1);
+ expect(data.before).toEqual(data.after);
+ expect(data.escortExpired&&data.tillExpired).toBe(true);
+ expect(data.result).toEqual(['end',0,0,3]);
+ expect(data.reset).toEqual(['play',240,0,0,0,null,null]);
+});
+
+test('registers require the correct stock, and escorts require customer arrival',async({page})=>{
+ await page.route('https://**/*',route=>route.abort());
+ await page.setContent(html);
+ await page.locator('#start').click();
+ const data=await page.evaluate(()=>{
+   startCall();order.dept=2;
+   inventory=[0,0];
+   Object.assign(player,TILLS[0]);doAction();
+   const wrongItem=[deliveries,score,inventory.length];
+   elapsed+=1;Object.assign(player,TARGET(DEPTS[2]));doAction();
+   const picked=[...inventory];
+   elapsed+=1;doAction();
+   Object.assign(player,TILLS[1]);elapsed+=1;doAction();
+   const wrongTill=[deliveries,score,inventory.length];
+   Object.assign(player,TILLS[0]);
+   dropStock();elapsed+=1;doAction();
+   const recovered=inventory.includes(2)&&!piles.length;
+   elapsed=order.due-17.5;doAction();
+   const delivered=[deliveries,score,...inventory];
+   startCall();order.dept=0;
+   Object.assign(player,TILLS[1]);elapsed=order.due-7;doAction();
+   const slower=[deliveries,score,inventory.length];
+   const c=customers[0];
+   immunity=0;catchPlayer(c);escort.dept=4;
+   Object.assign(player,TARGET(DEPTS[4]));Object.assign(c,STORAGE);
+   tick(0);const waiting=!!escort&&served===0;
+   Object.assign(c,player);elapsed=escort.due-5;tick(0);
+   const guided=[served,score,escort===null];
+   return {wrongItem,picked,wrongTill,recovered,delivered,slower,waiting,guided};
+ });
+ expect(data.wrongItem).toEqual([0,0,2]);
+ expect(data.picked).toEqual([0,0,2]);
+ expect(data.wrongTill).toEqual([0,0,3]);
+ expect(data.recovered).toBe(true);
+ expect(data.delivered).toEqual([1,225,0,0]);
+ expect(data.slower).toEqual([2,315,1]);
+ expect(data.waiting).toBe(true);
+ expect(data.guided).toEqual([1,375,true]);
+});
+
+for(const mobile of [false,true]){
+ test('timed order in the store and final stars '+(mobile?'mobile':'desktop'),async({browser})=>{
+   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile});
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   const live=process.env.AISLE_LIVE==='1';
+   if(!live)await page.route('https://aisle.test/**',route=>{
+     const path=new URL(route.request().url()).pathname;
+     return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
+   });
+   await page.goto(live?'https://aisle-escape.vercel.app/':'https://aisle.test/');
+   await expect(page.locator('#menu')).toHaveClass(/showcase/);
+   await page.locator('#start').click();
+   await page.evaluate(()=>{
+     immunity=100;startCall();order.dept=3;toastTime=0;$('toast').classList.remove('show');
+     Object.assign(player,TARGET(DEPTS[3]));
+   });
+   await expect(page.locator('#requests')).toContainText('Fetch Drinks');
+   const interact=()=>mobile?page.locator('#action').tap():page.keyboard.press('e');
+   await interact();
+   await expect(page.locator('#requests')).toContainText('Deliver Drinks');
+   await page.evaluate(()=>{Object.assign(player,TILLS[0]);order.due=elapsed+8;lastAction=-1;});
+   await expect(page.locator('#requests')).toContainText('Angry');
+   await expect(page.locator('#actionLabel')).toHaveText('SERVE');
+   await page.waitForTimeout(600);
+   await page.screenshot({path:test.info().outputPath('register.png')});
+   await interact();
+   await expect.poll(()=>page.evaluate(()=>deliveries)).toBe(1);
+   await page.evaluate(()=>{
+     startCall();immunity=0;catchPlayer(customers[0]);
+     Object.assign(player,{x:-4,z:2});Object.assign(escort.customer,{x:-2.7,z:2});
+     escort.dept=0;escort.due=elapsed+5;
+     toastTime=0;$('toast').classList.remove('show');
+   });
+   await expect(page.locator('.request')).toHaveCount(2);
+   await page.waitForTimeout(550);
+   await page.screenshot({path:test.info().outputPath('patience.png')});
+   await page.evaluate(()=>{
+     closeEscort();closeCall();stocked=41;score=4700;inventory=[2];lastAction=-1;
+     Object.assign(player,TARGET(DEPTS[2]));remaining=60;doAction();
+   });
+   await expect(page.locator('#reportStars .won')).toHaveCount(3);
+   await expect(page.locator('#results')).toContainText('5100');
+   await page.screenshot({path:test.info().outputPath('stars.png')});
+   await page.locator('#again').click();
+   await expect(page.locator('#requests')).toBeEmpty();
+   expect(errors).toEqual([]);
+   await page.close();
+ });
+}
