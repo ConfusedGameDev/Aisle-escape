@@ -59,3 +59,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Shopper reactions from 1f5089ee61819c3d13199af70404261fd0331d82
 - Separate Blender heads with Notice and Blink shape keys, gaze, distance-based stride, raised hands for walkers and a larger alert badge. Detection rules unchanged.
 - Build and all seven Edge tests passed. Added eight-shopper checks for reactions, reset, planted stance and cart grip. Staged preview in art/reactions.png. Physical device performance and full-shift testing remain open.
+
+## Storefront from d5f2a538ef83c4d49e70be545434874045dfbaa7
+- Six illustrated aisle posters and five decorative checkout lanes along the south rail. No checkout gameplay or navigation changes.
+- Build and all seven Edge tests passed including checkout bounds and poster counts. Reviewed desktop and emulated phone at the south rail. No physical phone test.
