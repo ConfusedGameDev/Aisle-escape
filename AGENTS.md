@@ -63,3 +63,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Storefront from d5f2a538ef83c4d49e70be545434874045dfbaa7
 - Six illustrated aisle posters and five decorative checkout lanes along the south rail. No checkout gameplay or navigation changes.
 - Build and all seven Edge tests passed including checkout bounds and poster counts. Reviewed desktop and emulated phone at the south rail. No physical phone test.
+
+## Checkout activity from ac448ddc37a4489a264e5a23815e0d60dd0522a2
+- Lanes 02 and 04 have animated cashiers and scanner lighting. Pairs of walkers queue at alternating lanes, advance, and leave on alert. Cart users continue shopping.
+- Build and all eight Edge tests passed, including queue advancement and restart. Staged checkout views in art/till1000.png and art/till390.png. Physical device testing and full-shift balance remain open.

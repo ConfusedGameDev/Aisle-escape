@@ -29,6 +29,34 @@ test('shift lifecycle '+(mobile?'mobile':'desktop'),async({browser})=>{
 });
 }
 
+test('checkout lines advance, release customers and reset',async({page})=>{
+ await page.route('https://**/*',r=>r.abort());
+ await page.setContent(html);
+ await page.locator('#start').click();
+ const result=await page.evaluate(()=>{
+   newGame();
+   elapsed=4;
+   customers.forEach(c=>Object.assign(c,{x:-5,z:6-c.id*.25}));
+   inviteShoppers();
+   const line=customers.filter(c=>c.checkout).sort((a,b)=>a.checkout.slot-b.checkout.slot);
+   const [first,second]=line;
+   const walk=()=>{elapsed+=.05;for(const c of line)if(c.checkout)visitCheckout(c,.05)};
+   for(let i=0;i<110;i++)walk();
+   const waiting=first.checkout?.start!=null&&second.checkout?.slot===1&&
+     second.checkout.start==null&&dist(first,second)>1;
+   for(let i=0;i<115;i++)walk();
+   const advanced=!first.checkout&&second.checkout?.start!=null;
+   second.alert=.15;walk();
+   const interrupted=!second.checkout;
+   elapsed=25;inviteShoppers();
+   const switched=customers.filter(c=>c.checkout?.x===5).length;
+   newGame();
+   return [line.length,line.every(c=>!pushesCart(c.id)),waiting,advanced,interrupted,
+     switched,queueTurn,nextQueue,customers.some(c=>c.checkout)];
+ });
+ expect(result).toEqual([2,true,true,true,true,2,0,3,false]);
+});
+
 test('stocking, recovery and customer interruption',async({page})=>{
  await page.route('https://**/*',r=>r.abort());
  await page.setContent(html);
@@ -106,9 +134,10 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
    tills.computeBoundingBox();
    const posters=[];
    world.traverse(o=>{if(o.name.startsWith('Endcap'))posters.push(o.material.map)});
-   return [tills.count,tills.boundingBox.min.z>=LIMIT.z1,posters.length,new Set(posters).size];
+   return [tills.count,tills.boundingBox.min.z>=LIMIT.z1,posters.length,new Set(posters).size,
+     !!world.getObjectByName('Cashier2'),!!world.getObjectByName('Cashier4')];
  });
- expect(storefront).toEqual([5,true,12,6]);
+ expect(storefront).toEqual([5,true,12,6,true,true]);
  const carts=await page.evaluate(()=>{
    const {cmeshes,updatePerson}=inspectStore();
    return cmeshes.flatMap((m,i)=>{
