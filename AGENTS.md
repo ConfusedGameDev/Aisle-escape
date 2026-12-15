@@ -97,3 +97,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Checkout clearance and blinks (2026-12-16)
 - Commit 721f6813732ddea2e7dfad424f9e23127cb07d2c on 8cfd3388331b77e9ee378c02abb7ddddf91b46a3. Reviewed all three Blender blinks in the renderer. Reproduced a cart cutting through a waiting customer, then verified the cart yields away and the player clears the queue.
 - Packaged preview https://aisle.test/ via Playwright. Build, stride checks and 17 Chrome tests passed including emulated mobile. Production target https://aisle-escape.vercel.app/. Next check dense cart traffic away from checkout on physical hardware. General NPC path separation, device performance and audio remain unverified.
+
+## Clerk face proportions (2026-12-16)
+- Commit d0448e2bab4a3e9807e653537b1372d41fee449b built on 875444cd4162f6c68a54bdb861b1c45689ffbf3f. Rebuilt the three clerk heads and portraits. Customer models and gameplay unchanged. Local comparison in art/face-comparison.png.
+- Packaged preview https://aisle.test/ via Playwright. Build and stride checks passed, as did all 17 Chrome tests. Reviewed neutral portraits, lineup and desktop and emulated phone selection. Target https://aisle-escape.vercel.app/. Physical phone and owner visual approval pending. Next compare profiles at gameplay scale.
