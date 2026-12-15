@@ -89,3 +89,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Solid shoppers and checkout requests
 - Gameplay commit 00865455420d277adf3c24ca89ff352e081d7cf1 on baseline 934323c. Calls lock a real shopper at a staffed counter. The delivery ring sits beside the queue.
 - All 14 local Chrome tests passed using packaged https://aisle.test/ interception, including collision, real queue arrival, delivery and expiry. Checked desktop and emulated phone screenshots. Production target https://aisle-escape.vercel.app/. Next playtest crowded aisles on a physical phone. Shopper-to-shopper crowd avoidance remains separate work.
+
+## Crowd escape and clerk faces
+- Commit 073ad5b16c1b0e563b9fc1dcf831dbcfb42c0092 on 8374d9eceeca0a3f1af56e75439576633e62568e. Shoppers yield when movement stalls in a crowd. Waiting order customers stay put. Rebuilt three Blender models and portraits with smaller eyes, irises and frames.
+- Packaged preview https://aisle.test/ via Playwright. Reproduced the original deadlock and a shelf pinch, then passed both tests and the full 16-test Chrome suite. Build and stride checks passed. Reviewed in-engine lineup and desktop and emulated phone selection. Production target https://aisle-escape.vercel.app/. Next check busy cart traffic on physical phone. Audio quality and device performance unverified.
