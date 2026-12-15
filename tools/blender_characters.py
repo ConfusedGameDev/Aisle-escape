@@ -5,7 +5,39 @@ from pathlib import Path
 from mathutils import Euler, Vector, Matrix
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from parts import Part, detail, face_profile, face_ribbon, ink_eye
+from parts import Part, detail, face_ribbon
+
+def clerk_eye(head,d,big,ghost,iris,brow,eyes):
+    # Eyelids, irises and pupils share the same curved facial surface.
+    cx=.109 if big else .12 if ghost else .111
+    width=.84 if big else .78 if ghost else .91
+    height=.70 if big else .84 if ghost else .94
+    slant=.02 if ghost else .10 if big else .18
+    def lid(color,points,depth):
+        face_ribbon(head,color,[(d*(cx+u*width),lo*height+slant*u,hi*height+slant*u)
+                    for u,lo,hi in points],depth)
+    start=len(head.vertices)
+    lid(ink,[(-.084,-.008,.006),(-.063,-.031,.026),(-.024,-.047,.05),
+             (.021,-.046,.057),(.063,-.028,.046),(.088,.006,.028),(.105,.033,.037)],.011)
+    rim=range(start,len(head.vertices))
+    lid('fff9f3',[(-.071,-.005,.002),(-.052,-.026,.018),(-.019,-.037,.033),
+                   (.019,-.036,.039),(.053,-.022,.032),(.074,.006,.018)],.016)
+    x=d*(cx-.005)
+    base=len(head.vertices)
+    radius=.030 if big or ghost else .034
+    for color,offset,y,depth,a,b in [
+        (ink,0,0,.022,radius,.039*height),
+        (iris,0,-.003,.026,radius*.79,.031*height),
+        (ink,0,.005,.030,radius*.51,.024*height),
+        ('ffffff',-.009,.017*height,.034,.007,.008*height)]:
+        detail(head,color,x+offset,y,.27+depth,a,b,.003,0,.96)
+    for i in range(base,len(head.vertices)):
+        u,v,w=head.vertices[i]
+        head.vertices[i]=(u,v+1.47*u*u,w)
+    eyes.extend(range(start,len(head.vertices)))
+    lid(brow,[(-.072,.064,.071),(-.039,.078,.102),(.01,.085,.111),(.067,.072,.076)],.012)
+    return rim
+
 
 root = Path(__file__).resolve().parents[1]
 ink, grape, violet, lime, cream = '241930','6332bb','9356f7','d5fb38','fff2d6'
@@ -212,7 +244,15 @@ for name in ['mika','bruno','yuki']:
 
     head = Part('Head',torso,0,.584,0)
     h = .344 if big else .303
-    face_profile(head,skin,h)
+    # A rounded lower cheek, then a separate jaw and chin for each silhouette.
+    chin=-.256 if big else -.247 if mika else -.239
+    head.profile(skin,[(chin,.044 if not big else .09,.071,0,.092),
+        (chin+.013,h*(.53 if big else .34),.144,0,.068),
+        (chin+.047,h*(.755 if big else .62),.192,0,.045),
+        (-.153,h*(.90 if big else .84),.228,0,.026),
+        (-.095,h*.966,.254,0,.012),(-.025,h,.269,0,0),
+        (.068,h*.99,.266,0,0),(.16,h*.94,.254,0,0),
+        (.236,.19,.194,0,0),(.247,.09,.101,0,0)],32)
     # Tuck the upper hairline inside the crown, especially on Bruno's wider head.
     head.profile(hair,[(-.168,.148,.093,0,-.139),(-.114,h*.82,.152,0,-.128),
         (-.021,h*.99,.188,0,-.107),(.086,h*.99,.196,0,-.099),
@@ -222,7 +262,9 @@ for name in ['mika','bruno','yuki']:
     locks=[]
     # Connected dark eye markings and a strong sweeping brow.
     bridge_start=len(head.vertices)
-    detail(head,ink,0,.009,.277,.043,.015,.013)
+    if not ghost:
+        face_ribbon(head,ink,[(-.058,-.024,.013),(-.023,-.013,.005),
+                    (0,-.011,.006),(.023,-.013,.005),(.058,-.024,.013)],.012)
     bridge=range(bridge_start,len(head.vertices))
     for d in [-1,1]:
         x=d*.119
@@ -255,10 +297,8 @@ for name in ['mika','bruno','yuki']:
                            .019-j*.003,.032-j*.004,.013,.15*d,.9)
             locks.extend(range(lock_start,len(head.vertices)))
         # Curved ink shapes follow the cheek instead of hovering in front.
-        height=.85 if big else 1.14
-        slope=.03 if ghost else .115 if big else .195
-        eyelids.append(ink_eye(head,d,height,slope,'96e743' if ghost else 'bb52c4' if mika else 'd36722',
-                ink if big else 'd95618' if mika else '799543',eyes,ink,scale=.73))
+        eyelids.append(clerk_eye(head,d,big,ghost,'96e743' if ghost else 'bb52c4' if mika else 'd36722',
+                ink if big else 'b64618' if mika else '799543',eyes))
         if ghost:
             # Continuous tubular frames, with separate arms at the temples.
             base=len(head.vertices)
@@ -266,17 +306,23 @@ for name in ['mika','bruno','yuki']:
                 t=tau*j/28
                 for k in range(6):
                     v=tau*k/6
-                    head.vertices.append((d*.123+(.096+.010*cos(v))*cos(t),
-                                          -.309-.010*sin(v),(.075+.010*cos(v))*sin(t)))
+                    head.vertices.append((d*.120+(.092+.007*cos(v))*cos(t),
+                                          -.303-.007*sin(v),(.070+.007*cos(v))*sin(t)))
                     head.colors.append(tuple(k/255 for k in bytes.fromhex(ink))+(1,))
                     def idx(a,b):
                         return base+(a%28)*6+b%6
                     head.faces.append((idx(j,k),idx(j+1,k),idx(j+1,k+1),idx(j,k+1)))
-            detail(head,ink,d*.221,.017,.239,.011,.011,.076)
-    detail(head,skin,0,-.059,.266,.022,.017,.02)
+            detail(head,ink,d*.213,.017,.239,.008,.008,.07)
+    detail(head,skin,0,-.063,.265,.024 if big else .014,.011,.014)
+    if not big:
+        for d in (-1,1):
+            for j in range(3):
+                x=d*(.141+.018*j)
+                detail(head,'ef997c' if mika else 'efb7a4',x,-.065+.004*j,
+                       .269-1.55*x*x,.004,.009,.003,d*.38,.85)
     if ghost:
-        detail(head,ink,0,.013,.312,.031,.008,.008)
-        face_ribbon(head,ink,[(-.045,-.124,-.115),(.006,-.137,-.124),(.049,-.124,-.112)],.014)
+        detail(head,ink,0,.005,.305,.031,.006,.006)
+        face_ribbon(head,ink,[(-.04,-.116,-.112),(.002,-.128,-.119),(.032,-.119,-.111),(.046,-.105,-.102)],.014)
         head.profile(denim,[(.105,.342,.32,0,0),(.234,.33,.308,0,-.025),
             (.36,.266,.232,-.035,-.069),(.422,.144,.145,-.083,-.09),
             (.43,.036,.048,-.138,-.114)],16)
@@ -286,16 +332,15 @@ for name in ['mika','bruno','yuki']:
     else:
         mouth_start=len(head.vertices)
         if big:
-            face_ribbon(head,ink,[(-.108,-.104,-.085),(-.066,-.128,-.094),(.046,-.121,-.083),
-                         (.143,-.093,-.061)],.009)
-            face_ribbon(head,snow,[(-.07,-.106,-.098),(.025,-.113,-.094),(.109,-.091,-.08)],.013)
+            face_ribbon(head,ink,[(-.085,-.119,-.113),(-.046,-.139,-.116),
+                (.029,-.138,-.109),(.083,-.118,-.094),(.114,-.084,-.081)],.006)
+            face_ribbon(head,snow,[(-.048,-.124,-.121),(.022,-.125,-.116),(.086,-.104,-.101)],.010)
         else:
-            face_ribbon(head,ink,[(-.099,-.092,-.082),(-.065,-.135,-.093),(-.012,-.162,-.092),
-                       (.067,-.154,-.079),(.128,-.11,-.063),(.148,-.066,-.059)],.01)
-            face_ribbon(head,snow,[(-.075,-.103,-.098),(-.038,-.121,-.102),(.072,-.108,-.088),
-                         (.123,-.079,-.073)],.015)
-            face_ribbon(head,pink,[(-.044,-.14,-.136),(.007,-.155,-.128),(.062,-.146,-.129),
-                         (.081,-.133,-.13)],.015)
+            face_ribbon(head,ink,[(-.078,-.102,-.097),(-.052,-.139,-.106),
+                (-.015,-.156,-.11),(.03,-.155,-.108),(.074,-.131,-.098),(.099,-.085,-.08)],.008)
+            face_ribbon(head,snow,[(-.058,-.112,-.109),(-.023,-.128,-.116),
+                (.03,-.128,-.115),(.079,-.103,-.101)],.012)
+            face_ribbon(head,pink,[(-.028,-.144,-.142),(.009,-.15,-.136),(.045,-.144,-.14)],.012)
         mouth_end=len(head.vertices)
         cap = '99d4c8' if big else 'e94188'
         head.profile(cap,[(.115,.354,.327,0,0),(.179,.357,.332,0,0),(.235,.34,.309,0,-.01),
@@ -363,8 +408,8 @@ for name in ['mika','bruno','yuki']:
         grin=new_shape('Grin')
         for i in range(mouth_start,mouth_end):
             v=grin.data[i].co
-            v.x*=1.10
-            v.z+=(v.z+.10)*.28+.12*abs(v.x)
+            v.x*=1.06
+            v.z+=(v.z+.12)*.20+.08*abs(v.x)
     face.active_shape_key_index=0
     for key in face.data.shape_keys.key_blocks[1:]:
         assert key.value == 0, key.name
