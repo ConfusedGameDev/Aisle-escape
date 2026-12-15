@@ -105,3 +105,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Elbow and knee pass (2026-12-16)
 - Commit 6f321869c9faca88986ea874c4a729462a4f3ab0 on 11882eeb6f9175478684675b3b91c3d0df8722f4. Rebuilt three clerks and portraits. Matched joint contours, removed elbow bulges and tapered calves and forearms. Kept animation tracks and foot placement.
 - Packaged preview https://aisle.test/ via Playwright. Compared idle and running frames, desktop selection and emulated phone gameplay. Local preview art/clerk-joints.gif has 96 frames. Build including new contour checks, stride checks and 17 Chrome tests passed. Production target https://aisle-escape.vercel.app/. Next check close-up carrying poses and physical phone performance. Shopper rigs unchanged.
+
+## Centered smiles (2026-12-16)
+- Commit a429821dd55bc168a7a81a0ebf91b1eaa5553b9f on f49ac18efc12ffed081a1e5ded3a3814616606bd. Mirrored mouth layers, corrected grin depth and reduced idle head tilt. Refreshed Blender sources, models and portraits.
+- Packaged preview https://aisle.test/ via Playwright. Reviewed frontal and opposing angled renders in local art/mouth-check.png and menu. Build and 17 Chrome tests passed with phone emulation. Production target https://aisle-escape.vercel.app/. Physical phone review pending. Next review expression transitions at gameplay scale.
