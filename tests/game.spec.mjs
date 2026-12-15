@@ -41,10 +41,13 @@ test('checkout lines advance, release customers and reset',async({page})=>{
    const line=customers.filter(c=>c.checkout).sort((a,b)=>a.checkout.slot-b.checkout.slot);
    const [first,second]=line;
    const walk=()=>{elapsed+=.05;for(const c of line)if(c.checkout)visitCheckout(c,.05)};
-   for(let i=0;i<110;i++)walk();
+   const firstDeadline=first.checkout.deadline;
+   while(first.checkout && first.checkout.start==null && elapsed<firstDeadline)walk();
    const waiting=first.checkout?.start!=null&&second.checkout?.slot===1&&
      second.checkout.start==null&&dist(first,second)>1;
-   for(let i=0;i<115;i++)walk();
+   // Random walking speeds change arrival time. Wait within the queue deadline.
+   const deadline=second.checkout.deadline;
+   while(second.checkout && second.checkout.start==null && elapsed<deadline)walk();
    const advanced=!first.checkout&&second.checkout?.start!=null;
    second.alert=.15;walk();
    const interrupted=!second.checkout;
