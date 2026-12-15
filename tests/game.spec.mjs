@@ -291,13 +291,16 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
        clerk.position.x=0;
        clerk.rotation.y=[.32,-.26,-.18][i];
        data.push(capture(true));
+       animateExpression(dancers[i].face,.85,0,0);
+       data.push(capture(true));
      }
      renderer.dispose();
      return data;
    },three);
    const {writeFileSync}=await import('node:fs');
-   for(const [i,frame] of png.slice(2,-3).entries())writeFileSync(test.info().outputPath('frame-'+i+'.png'),Buffer.from(frame,'base64'));
-   for(const [i,name] of ['mika','bruno','yuki'].entries())writeFileSync('assets/portraits/'+name+'.png',Buffer.from(png.at(i-3),'base64'));
+   for(const [i,frame] of png.slice(2,-6).entries())writeFileSync(test.info().outputPath('frame-'+i+'.png'),Buffer.from(frame,'base64'));
+   for(const [i,name] of ['mika','bruno','yuki'].entries())writeFileSync('assets/portraits/'+name+'.png',Buffer.from(png.at(i*2-6),'base64'));
+   for(const [i,name] of ['mika','bruno','yuki'].entries())writeFileSync(test.info().outputPath(name+'-blink.png'),Buffer.from(png.at(i*2-5),'base64'));
    writeFileSync('art/lineup-toon-v8.png',Buffer.from(png[0],'base64'));
    writeFileSync('art/lineup-toon-back-v8.png',Buffer.from(png[1],'base64'));
  }
@@ -617,4 +620,32 @@ for(const startX of [-5,-7.65])test('walk out between two converging shoppers at
  },startX);
  expect(result.distance).toBeGreaterThanOrEqual(.88);
  expect(result.z).toBeGreaterThan(5);
+});
+
+test('cart yields into the open aisle beside a waiting customer',async({page})=>{
+ await page.route('https://**/*',r=>r.abort());
+ await page.setContent(html);
+ await page.locator('#start').click();
+ await setupCheckout(page);
+ const result=await page.evaluate(()=>{
+   newGame();
+   immunity=100;
+   customers=customers.slice(0,2);
+   arriveAtTill();startCall();
+   const [cart,waiting]=customers;
+   const anchor={x:waiting.x,z:waiting.z};
+   Object.assign(player,{x:-4.1,z:11.25});
+   Object.assign(cart,{x:-5.2,z:11.25,goal:player});
+   keys.add('a');
+   let clearance=Infinity;
+   for(let i=0;i<55;i++){
+     tick(1/60);
+     clearance=Math.min(clearance,dist(cart,waiting),dist(cart,player));
+   }
+   keys.clear();
+   return {clearance,x:player.x,stayed:order?.shopper===waiting&&dist(anchor,waiting)===0};
+ });
+ expect(result.stayed).toBe(true);
+ expect(result.clearance).toBeGreaterThanOrEqual(1.04);
+ expect(result.x).toBeLessThan(-6);
 });

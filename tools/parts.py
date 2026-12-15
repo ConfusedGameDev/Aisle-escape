@@ -99,6 +99,7 @@ def ink_eye(head,d,height,slope,iris,brow,eyes,ink,scale=1):
     eye_start=len(head.vertices)
     eye(ink,[(.004,-.017,.035),(.046,-.056,.063),(.14,-.076,.08),
              (.203,-.044,.062),(.228,-.018,.048),(.269,.061,.089)],.014)
+    eyelid=range(eye_start,len(head.vertices))
     eye('fff9f3',[(.029,-.013,.012),(.06,-.045,.035),(.139,-.051,.047),
         (.19,-.033,.041),(.221,-.004,.032)],.022)
     x=d*across(.105)
@@ -112,3 +113,4 @@ def ink_eye(head,d,height,slope,iris,brow,eyes,ink,scale=1):
     eyes.extend(range(eye_start,len(head.vertices)))
     eye(brow,
         [(.038,.086,.11),(.104,.101,.149),(.171,.11,.139),(.215,.086,.092)],.021)
+    return eyelid

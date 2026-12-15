@@ -218,9 +218,12 @@ for name in ['mika','bruno','yuki']:
         (-.021,h*.99,.188,0,-.107),(.086,h*.99,.196,0,-.099),
         (.119,h*.94,.184,0,-.091),(.18,h*.83,.164,0,-.069)],16)
     eyes=[]
+    eyelids=[]
     locks=[]
     # Connected dark eye markings and a strong sweeping brow.
+    bridge_start=len(head.vertices)
     detail(head,ink,0,.009,.277,.043,.015,.013)
+    bridge=range(bridge_start,len(head.vertices))
     for d in [-1,1]:
         x=d*.119
         head.profile(skin,[(-.098,.026,.028,d*.304,-.032),
@@ -254,8 +257,8 @@ for name in ['mika','bruno','yuki']:
         # Curved ink shapes follow the cheek instead of hovering in front.
         height=.85 if big else 1.14
         slope=.03 if ghost else .115 if big else .195
-        ink_eye(head,d,height,slope,'96e743' if ghost else 'bb52c4' if mika else 'd36722',
-                ink if big else 'd95618' if mika else '799543',eyes,ink,scale=.73)
+        eyelids.append(ink_eye(head,d,height,slope,'96e743' if ghost else 'bb52c4' if mika else 'd36722',
+                ink if big else 'd95618' if mika else '799543',eyes,ink,scale=.73))
         if ghost:
             # Continuous tubular frames, with separate arms at the temples.
             base=len(head.vertices)
@@ -338,7 +341,16 @@ for name in ['mika','bruno','yuki']:
     blink=new_shape('Blink')
     for i in eyes:
         v=blink.data[i].co
-        v.z=v.z*.105+.15*abs(v.x)-.027
+        # Close the ink ribbon over the iris, following the cheek curvature.
+        v.z=.008-.018*(1-((abs(v.x)-.113)/.095)**2)
+        if not any(i in lid for lid in eyelids):
+            v.y+=.043
+    for lid in eyelids:
+        for j,i in enumerate(lid):
+            blink.data[i].co.z+=(1 if j%2 else -1)*(.003 if j<2 or j>=len(lid)-2 else .009)
+    for i in bridge:
+        v=blink.data[i].co
+        v.z=v.z*.55-.009
     if locks:
         sweep=new_shape('Sweep')
         for i in locks:
