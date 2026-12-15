@@ -81,3 +81,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 - Local packaged preview at https://aisle.test/ via Playwright interception. Production target https://aisle-escape.vercel.app/ per owner approval.
 - Build and all 12 Chrome tests passed including desktop and touch emulation, simultaneous tickets, expiry, dropped-item recovery, queue behavior and rating cutoffs. Checked screenshots and moved the till sign clear of the clerk.
 - Next test full shifts on a physical phone and tune scoring from completion times. Audio quality and phone performance remain unverified.
+
+## Recovery guidance
+- Gameplay commit b6dd86a069b11e68ca293fa6221ff8bc2e0cd8ac on baseline 669a1e0. Tested packaged https://aisle.test/ through Playwright interception. All 13 Chrome tests passed including recovery on desktop and touch emulation. Checked mobile recovery and simultaneous ticket screenshots.
+- Production target https://aisle-escape.vercel.app/. Next check bearings during full shifts on a physical phone. Arrows show direct bearings and do not route around shelves.
