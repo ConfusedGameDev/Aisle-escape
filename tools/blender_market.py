@@ -111,7 +111,9 @@ for side in [-1,1]:
     block(cart,gold,side*.32,1.076,-.46,.11,.054,.054)
 cart.finish(mat)
 
-for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','563523'),(gold,'804631','241931')]):
+for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','563523'),
+                                     (gold,'804631','241931'),('a8e839','a56345','37204b'),
+                                     ('7961e6','efae84','dbd5fa')]):
     x = -3-i*1.5
     body = part('Shopper'+str(i),x)
     s = body.shape
@@ -149,7 +151,7 @@ for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','5
             s(purple,side*.452,1.607,0,.112,.18,.165,.74)
             s(gold,side*.547,1.607,0,.041,.102,.099)
         block(body,white,0,.976,.25,.025,.308,.014)
-    else:
+    elif i==2:
         for j in range(5):
             s(hair,(j-2)*.17,1.87-abs(j-2)*.036,.113,.165,.189,.207)
         s(white,0,1.844,-.033,.461,.043,.435)
@@ -161,10 +163,36 @@ for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','5
         block(body,purple,0,1.008,-.254,.306,.331,.137)
         block(body,aqua,0,.912,-.392,.233,.137,.046)
         block(body,gold,0,.985,-.441,.184,.014,.008)
+    elif i==3:
+        # Twin puffs and a varsity jacket.
+        s(hair,0,1.865,-.044,.456,.21,.403)
+        for side in [-1,1]:
+            s(pink,side*.36,1.914,-.114,.137,.13,.14)
+            s(hair,side*.47,1.992,-.151,.241,.221,.224,.82)
+            s(gold,side*.455,1.448,.052,.042,.061,.045)
+        block(body,dark,0,1.004,.249,.021,.279,.015)
+        s(pink,-.163,1.097,.235,.075,.076,.026,.55,.78)
+        block(body,dark,0,.988,-.252,.133,.16,.022,.36)
+        block(body,white,0,.988,-.277,.06,.083,.012,.36)
+    else:
+        # Silver bob, round glasses and a knitted scarf.
+        s(hair,0,1.866,-.035,.48,.218,.416,.69)
+        s(hair,-.12,1.82,.249,.312,.119,.149,.85,-.26)
+        for side in [-1,1]:
+            s(hair,side*.403,1.652,-.065,.109,.284,.244)
+            s(dark,side*.15,1.59,.381,.137,.137,.024)
+            s('cdfafb',side*.15,1.59,.403,.109,.109,.015)
+            s(dark,side*.15,1.595,.421,.044,.069,.012)
+        block(body,dark,0,1.61,.392,.045,.017,.017)
+        s('ff633d',0,1.267,0,.337,.108,.314,.64)
+        block(body,'ff633d',.137,1.03,.265,.079,.246,.046,-.12)
+        block(body,gold,.16,.854,.314,.079,.02,.013,-.12)
     body.finish(mat)
     for side,tag in [(-1,'L'),(1,'R')]:
         arm = Part('Sleeve'+tag+str(i),None,x+side*.43,1.16,0)
         arm.shape(shirt,0,-.149,0,.136,.229,.145,.68)
+        if i==3:
+            block(arm,white,0,-.163,0,.138,.031,.146)
         arm.shape(skin,0,-.407,0,.111,.132,.114,.75)
         arm.finish(mat)
         leg = Part('Shoe'+tag+str(i),None,x+side*.18,.55,0)

@@ -51,3 +51,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Shopper pass from 03cc007ece8da4d548c46a03541d25a1d258b95b
 - Updated all three Blender outfits. Shoppers 0, 4 and 5 push stocked carts. Basket clearance is visual and can change the rendered heading near shelves. AI, detection, and collision rules remain unchanged.
 - Local build and all seven Edge tests passed, including grip, grounded wheels and bakery clearance. Reviewed staged in-engine lineup in art/crew.png. No physical phone test. Next check crowded turns and cart overlap in normal play.
+
+## Browsing pass from ec20f7def41d5a697dec74717bcc7ad2ef0518bb
+- Added two Blender shoppers, varied proportions, and short shelf inspections for walkers. Held products are visual copies. No stock changes. Alerts interrupt browsing.
+- Build and all seven local Edge tests passed including outfit loading, item matching, interruption, cooldown and cart exclusion. Staged in-engine preview in art/browsing.png. Physical phone and full-shift balance remain unverified.
