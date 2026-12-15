@@ -93,3 +93,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Crowd escape and clerk faces
 - Commit 073ad5b16c1b0e563b9fc1dcf831dbcfb42c0092 on 8374d9eceeca0a3f1af56e75439576633e62568e. Shoppers yield when movement stalls in a crowd. Waiting order customers stay put. Rebuilt three Blender models and portraits with smaller eyes, irises and frames.
 - Packaged preview https://aisle.test/ via Playwright. Reproduced the original deadlock and a shelf pinch, then passed both tests and the full 16-test Chrome suite. Build and stride checks passed. Reviewed in-engine lineup and desktop and emulated phone selection. Production target https://aisle-escape.vercel.app/. Next check busy cart traffic on physical phone. Audio quality and device performance unverified.
+
+## Checkout clearance and blinks (2026-12-16)
+- Commit 721f6813732ddea2e7dfad424f9e23127cb07d2c on 8cfd3388331b77e9ee378c02abb7ddddf91b46a3. Reviewed all three Blender blinks in the renderer. Reproduced a cart cutting through a waiting customer, then verified the cart yields away and the player clears the queue.
+- Packaged preview https://aisle.test/ via Playwright. Build, stride checks and 17 Chrome tests passed including emulated mobile. Production target https://aisle-escape.vercel.app/. Next check dense cart traffic away from checkout on physical hardware. General NPC path separation, device performance and audio remain unverified.
