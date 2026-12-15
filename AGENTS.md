@@ -85,3 +85,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Recovery guidance
 - Gameplay commit b6dd86a069b11e68ca293fa6221ff8bc2e0cd8ac on baseline 669a1e0. Tested packaged https://aisle.test/ through Playwright interception. All 13 Chrome tests passed including recovery on desktop and touch emulation. Checked mobile recovery and simultaneous ticket screenshots.
 - Production target https://aisle-escape.vercel.app/. Next check bearings during full shifts on a physical phone. Arrows show direct bearings and do not route around shelves.
+
+## Solid shoppers and checkout requests
+- Gameplay commit 00865455420d277adf3c24ca89ff352e081d7cf1 on baseline 934323c. Calls lock a real shopper at a staffed counter. The delivery ring sits beside the queue.
+- All 14 local Chrome tests passed using packaged https://aisle.test/ interception, including collision, real queue arrival, delivery and expiry. Checked desktop and emulated phone screenshots. Production target https://aisle-escape.vercel.app/. Next playtest crowded aisles on a physical phone. Shopper-to-shopper crowd avoidance remains separate work.
