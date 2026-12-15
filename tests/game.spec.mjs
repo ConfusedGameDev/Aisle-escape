@@ -140,6 +140,25 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
    return [stopped,inspecting,resumed,hidden,interrupted,outfits,!browseShelf(customer(0),1)];
  });
  expect(browsing).toEqual(Array(7).fill(true));
+ const reactions=await page.evaluate(()=>{
+   const {cmeshes,updatePerson}=inspectStore();
+   return cmeshes.map((m,id)=>{
+     const a={...customers[id],x:5,z:1,angle:0,walk:0,browse:null,alert:.95};
+     updatePerson(a,m,false);
+     const notice=m.head.morphTargetDictionary.Notice;
+     const reacts=m.head.morphTargetInfluences[notice]===1&&m.ex.visible&&
+       Math.abs(m.head.rotation.y)>.1&&
+       (m.cart?m.arms.every(arm=>Math.abs(arm.rotation.x+Math.atan2(.398,.084))<.01)
+              :m.arms[0].rotation.z<0);
+     const start=a.z+m.legs[0].position.z-.55*Math.sin(m.legs[0].rotation.x);
+     a.alert=0;a.walk=.75;a.z+=.15;
+     updatePerson(a,m,false);
+     const end=a.z+m.legs[0].position.z-.55*Math.sin(m.legs[0].rotation.x);
+     return reacts&&!m.ex.visible&&m.head.morphTargetInfluences[notice]===0&&
+       m.arms[0].rotation.z===0&&Math.abs(start-end)<.001;
+   });
+ });
+ expect(reactions).toEqual(Array(8).fill(true));
  const transitions=await page.evaluate(()=>{
    const {pmesh:m,updatePerson}=inspectStore();
    const a={...player};

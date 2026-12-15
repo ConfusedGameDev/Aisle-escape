@@ -55,3 +55,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Browsing pass from ec20f7def41d5a697dec74717bcc7ad2ef0518bb
 - Added two Blender shoppers, varied proportions, and short shelf inspections for walkers. Held products are visual copies. No stock changes. Alerts interrupt browsing.
 - Build and all seven local Edge tests passed including outfit loading, item matching, interruption, cooldown and cart exclusion. Staged in-engine preview in art/browsing.png. Physical phone and full-shift balance remain unverified.
+
+## Shopper reactions from 1f5089ee61819c3d13199af70404261fd0331d82
+- Separate Blender heads with Notice and Blink shape keys, gaze, distance-based stride, raised hands for walkers and a larger alert badge. Detection rules unchanged.
+- Build and all seven Edge tests passed. Added eight-shopper checks for reactions, reset, planted stance and cart grip. Staged preview in art/reactions.png. Physical device performance and full-shift testing remain open.
