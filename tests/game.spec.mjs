@@ -383,10 +383,22 @@ for(const mobile of [false,true]){
  });
 }
 
+async function setupCheckout(page){
+ await page.evaluate(()=>{
+   window.arriveAtTill=(lane=0)=>{
+     const x=TILLS[lane].x;
+     const shopper=customers[lane+1];
+     Object.assign(shopper,{x,z:12.28,alert:0,checkout:{x,slot:0,deadline:elapsed+28}});
+     visitCheckout(shopper,0);
+   };
+ });
+}
+
 test('patience, deadlines, rating cutoffs and pause use shift time',async({page})=>{
  await page.route('https://**/*',route=>route.abort());
  await page.setContent(html);
  await page.locator('#start').click();
+ await setupCheckout(page);
  const data=await page.evaluate(()=>{
    const ratings=[0,1499,1500,3199,3200,4999,5000].map(starsFor);
    const sample=ticket(1,25,300);
@@ -395,7 +407,7 @@ test('patience, deadlines, rating cutoffs and pause use shift time',async({page}
      return [mood(sample),payout(sample)];
    });
    newGame();
-   tick(0,10);
+   arriveAtTill();tick(0,10);
    const first=order.till;
    const c=customers[0];
    immunity=0;catchPlayer(c);
@@ -407,7 +419,7 @@ test('patience, deadlines, rating cutoffs and pause use shift time',async({page}
    const escortExpired=!escort && missed===1 && served===0 && score===0;
    tick(0,10);
    const tillExpired=!order && missed===2 && score===0;
-   tick(0,10);
+   arriveAtTill(1);tick(0,10);
    const second=order.till;
    remaining=.05;tick(.1);
    const result=[mode,remaining,score,missed];
@@ -429,23 +441,25 @@ test('registers require the correct stock, and escorts require customer arrival'
  await page.route('https://**/*',route=>route.abort());
  await page.setContent(html);
  await page.locator('#start').click();
+ await setupCheckout(page);
  const data=await page.evaluate(()=>{
-   startCall();order.dept=2;
+   arriveAtTill();startCall();order.dept=2;
    inventory=[0,0];
-   Object.assign(player,TILLS[0]);doAction();
+   Object.assign(player,deliverySpots[0]);doAction();
    const wrongItem=[deliveries,score,inventory.length];
    elapsed+=1;Object.assign(player,TARGET(DEPTS[2]));doAction();
    const picked=[...inventory];
    elapsed+=1;doAction();
-   Object.assign(player,TILLS[1]);elapsed+=1;doAction();
+   Object.assign(player,deliverySpots[1]);elapsed+=1;doAction();
    const wrongTill=[deliveries,score,inventory.length];
-   Object.assign(player,TILLS[0]);
+   Object.assign(player,deliverySpots[0]);
    dropStock();elapsed+=1;doAction();
    const recovered=inventory.includes(2)&&!piles.length;
    elapsed=order.due-17.5;doAction();
+   if(customers[1].checkout)throw Error("Customer stayed after delivery");
    const delivered=[deliveries,score,...inventory];
-   startCall();order.dept=0;
-   Object.assign(player,TILLS[1]);elapsed=order.due-7;doAction();
+   arriveAtTill(1);startCall();order.dept=0;
+   Object.assign(player,deliverySpots[1]);elapsed=order.due-7;doAction();
    const slower=[deliveries,score,inventory.length];
    const c=customers[0];
    immunity=0;catchPlayer(c);escort.dept=4;
@@ -478,8 +492,9 @@ for(const mobile of [false,true]){
    await page.goto(live?'https://aisle-escape.vercel.app/':'https://aisle.test/');
    await expect(page.locator('#menu')).toHaveClass(/showcase/);
    await page.locator('#start').click();
+ await setupCheckout(page);
    await page.evaluate(()=>{
-     immunity=100;startCall();order.dept=3;toastTime=0;$('toast').classList.remove('show');
+     immunity=100;arriveAtTill();startCall();order.dept=3;toastTime=0;$('toast').classList.remove('show');
      Object.assign(player,TARGET(DEPTS[3]));
    });
    await expect(page.locator('#requests')).toContainText('Fetch Drinks');
@@ -493,7 +508,7 @@ for(const mobile of [false,true]){
    await expect(page.locator('#actionLabel')).toHaveText('PICK UP');
    await interact();
    await expect(page.locator('#requests')).toContainText('Deliver Drinks');
-   await page.evaluate(()=>{Object.assign(player,TILLS[0]);order.due=elapsed+8;lastAction=-1;});
+   await page.evaluate(()=>{Object.assign(player,deliverySpots[0]);order.due=elapsed+8;lastAction=-1;});
    await expect(page.locator('#requests')).toContainText('Angry');
    await expect(page.locator('#actionLabel')).toHaveText('SERVE');
    await page.waitForTimeout(600);
@@ -501,7 +516,7 @@ for(const mobile of [false,true]){
    await interact();
    await expect.poll(()=>page.evaluate(()=>deliveries)).toBe(1);
    await page.evaluate(()=>{
-     startCall();immunity=0;catchPlayer(customers[0]);
+     arriveAtTill(1);startCall();immunity=0;catchPlayer(customers[0]);
      Object.assign(player,{x:-4,z:2});Object.assign(escort.customer,{x:-2.7,z:2});
      escort.dept=0;escort.due=elapsed+5;
      toastTime=0;$('toast').classList.remove('show');
@@ -527,8 +542,9 @@ test('register recovery wins over closer stock and clears on timeout',async({pag
  await page.route('https://**/*',route=>route.abort());
  await page.setContent(html);
  await page.locator('#start').click();
+ await setupCheckout(page);
  const result=await page.evaluate(()=>{
-   startCall();order.dept=2;order.picked=true;
+   arriveAtTill();startCall();order.dept=2;order.picked=true;
    const other={x:player.x,z:player.z,items:[0]};
    const wanted={x:player.x+1.2,z:player.z,items:[1,2]};
    piles=[other,wanted];
@@ -542,4 +558,40 @@ test('register recovery wins over closer stock and clears on timeout',async({pag
    return {prompt,picked,marked,cleared:recoveryPile()===null};
  });
  expect(result).toEqual({prompt:'Recover register item',picked:true,marked:true,cleared:true});
+});
+
+test('solid shoppers and staffed register requests',async({page})=>{
+ await page.route('https://**/*',r=>r.abort());
+ await page.setContent(html);
+ await page.locator('#start').click();
+ const result=await page.evaluate(()=>{
+   newGame();
+   customers.forEach((c,i)=>Object.assign(c,{x:5,z:i}));
+   const c=customers[1];
+   Object.assign(player,{x:-5,z:3});
+   Object.assign(c,{x:-5,z:5});
+   move(player,0,5);
+   const blockedPlayer=player.z<=4.12 && player.z>4;
+   move(c,0,-5);
+   const blockedShopper=c.z-player.z>=.88;
+   move(player,1.5,0);move(player,0,3);
+   const passedAround=player.z>7;
+   elapsed=10;serviceTimers();
+   const empty=!order;
+   Object.assign(player,{x:0,z:0});
+   inviteShoppers();
+   const head=customers.find(a=>a.checkout?.slot===0);
+   serviceTimers();
+   const walking=!order;
+   for(let i=0;i<500&&!order;i++){
+     elapsed+=.05;visitCheckout(head,.05);serviceTimers();
+   }
+   const arrived=order.shopper===head&&TILLS[order.till].x===head.checkout.x;
+   const at={x:head.x,z:head.z};
+   elapsed=order.due-1;immunity=0;catchPlayer(head);visitCheckout(head,.1);
+   const held=!!head.checkout&&!escort&&dist(at,head)===0;
+   elapsed=order.due;serviceTimers();
+   return {blockedPlayer,blockedShopper,passedAround,empty,walking,arrived,held,released:!head.checkout&&!order};
+ });
+ expect(result).toEqual({blockedPlayer:true,blockedShopper:true,passedAround:true,empty:true,walking:true,arrived:true,held:true,released:true});
 });
