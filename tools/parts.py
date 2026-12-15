@@ -89,22 +89,26 @@ def face_ribbon(head,col,sections,depth):
             face=(k-2,k,k+1,k-1)
             head.faces.append(face if u>sections[0][0] else face[::-1])
 
-def ink_eye(head,d,height,slope,iris,brow,eyes,ink):
+def ink_eye(head,d,height,slope,iris,brow,eyes,ink,scale=1):
+    # Keep the gaze centred while fitting the mask to the curved cheek.
+    def across(u):
+        return .12+(u-.12)*scale
     def eye(c,points,depth):
-        face_ribbon(head,c,[(d*u,lo*height+slope*(u-.12),hi*height+slope*(u-.12))
+        face_ribbon(head,c,[(d*across(u),scale*(lo*height+slope*(u-.12)),scale*(hi*height+slope*(u-.12)))
                   for u,lo,hi in points],depth)
     eye_start=len(head.vertices)
     eye(ink,[(.004,-.017,.035),(.046,-.056,.063),(.14,-.076,.08),
              (.203,-.044,.062),(.228,-.018,.048),(.269,.061,.089)],.014)
     eye('fff9f3',[(.029,-.013,.012),(.06,-.045,.035),(.139,-.051,.047),
         (.19,-.033,.041),(.221,-.004,.032)],.022)
-    x=d*.105
+    x=d*across(.105)
     z=.27-1.47*x*x+.029
-    detail(head,ink,x,-.003,z,.051,.059*height,.013,0,.96)
+    iris_height=height*scale**1.5
+    detail(head,ink,x,-.003,z,.051*scale,.059*iris_height,.013,0,.96)
     detail(head,iris,
-           x,-.008,z+.011,.039,.047*height,.008,0,.96)
-    detail(head,ink,x,.002,z+.019,.021,.035*height,.004,0,.94)
-    detail(head,'ffffff',x-.012,.018*height,z+.024,.012,.014*height,.004)
+           x,-.008,z+.011,.039*scale,.047*iris_height,.008,0,.96)
+    detail(head,ink,x,.002,z+.019,.021*scale,.035*iris_height,.004,0,.94)
+    detail(head,'ffffff',x-.012*scale,.018*iris_height,z+.024,.012*scale,.014*iris_height,.004)
     eyes.extend(range(eye_start,len(head.vertices)))
     eye(brow,
         [(.038,.086,.11),(.104,.101,.149),(.171,.11,.139),(.215,.086,.092)],.021)

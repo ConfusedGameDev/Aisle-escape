@@ -137,6 +137,7 @@ function startCall(){
   const shopper=customers.find(c=>c.checkout?.start!=null && !c.checkout.slot && !c.alert &&
     escort?.customer!==c && dist(c,{x:c.checkout.x,z:12.28})<=.26);
   if(!shopper)return;
+  shopper.stepAside=null;
   const till=staffedLanes.indexOf(shopper.checkout.x);
   if(till<0)return;
   const dept=Math.floor(Math.random()*DEPTS.length);
@@ -255,6 +256,47 @@ function move(obj,dx,dz,r=.35){
   if(steps)obj.angle=Math.atan2(dx,dz);
   obj.walk+=Math.hypot(obj.x-x,obj.z-z)*5;
 }
+// Give a pinned clerk room without disabling collision or moving a till customer.
+function moveClerk(dx,dz,dt){
+  const {x,z}=player;
+  move(player,dx,dz);
+  const length=Math.hypot(dx,dz);
+  if(!length || Math.hypot(player.x-x,player.z-z)>length*.35){
+    player.stalled=0;
+    return;
+  }
+  player.stalled=(player.stalled||0)+dt;
+  const crowd=customers.filter(c=>dist(c,player)<1.45);
+  const sx=dz/length,sz=-dx/length;
+  // Slide toward the open side when a yielding shopper is against a shelf.
+  const nearest=crowd.find(c=>c.stepAside && dist(c,player)<1.12);
+  if(nearest){
+    const offset=(player.x-nearest.x)*sx+(player.z-nearest.z)*sz;
+    if(Math.abs(offset)>.1){
+      const slide=Math.sign(offset)*Math.min(length,dt*2.8);
+      move(player,sx*slide,sz*slide);
+    }
+  }
+  if(player.stalled<.12||crowd.length<2)return;
+  for(const c of crowd){
+    if(c===order?.shopper || c.stepAside)continue;
+    const side=(c.x-player.x)*sx+(c.z-player.z)*sz;
+    const sign=side<0?-1:1;
+    // If shelving blocks a sidestep, back away along the aisle.
+    const along=((c.x-player.x)*dx+(c.z-player.z)*dz)/length;
+    const away=along<0?-1:1;
+    const options=[[sx*sign,sz*sign]];
+    if(Math.abs(side)<.05)options.push([-sx*sign,-sz*sign]);
+    options.push([away*dx/length,away*dz/length]);
+    for(const [ux,uz] of options){
+      const goal={x:c.x+ux*1.25,z:c.z+uz*1.25};
+      if(blocked(goal.x,goal.z,.35)||!clearLine(c,goal,.35))continue;
+      c.stepAside={...goal,until:elapsed+.65};
+      c.path=[];c.repath=0;c.browse=null;
+      break;
+    }
+  }
+}
 function clearLine(a,b,r=0){let d=dist(a,b),n=Math.max(1,Math.ceil(d/.28));for(let k=1;k<n;k++){let t=k/n;if(blocked(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,r))return false}return true}
 // One-unit navigation grid. A* prevents shoppers and escorted customers walking through shelves.
 const NW=31,NH=25, X0=-15,Z0=-12;const nodes=Array.from({length:NW*NH},(_,i)=>({x:X0+i%NW,z:Z0+Math.floor(i/NW)}));const free=nodes.map(p=>!blocked(p.x,p.z,.38));
@@ -328,7 +370,7 @@ let nextQueue=3,queueTurn=0;
 function inviteShoppers(){
   if(elapsed<nextQueue||customers.some(c=>c.checkout))return;
   const x=staffedLanes[queueTurn%2];
-  const candidates=customers.filter(c=>!pushesCart(c.id)&&!c.browse&&!c.alert&&
+  const candidates=customers.filter(c=>!pushesCart(c.id)&&!c.stepAside&&!c.browse&&!c.alert&&
     c.cool<=0&&escort?.customer!==c&&elapsed>=(c.returnAfter||0));
   nextQueue=elapsed+1;
   if(candidates.length<2)return;
@@ -395,9 +437,21 @@ if(mode!=='play')return;
 elapsed+=clockDt;remaining=Math.max(0,remaining-clockDt);
 if(remaining<=0){finish(false);return}
 serviceTimers();
-immunity=Math.max(0,immunity-dt);let mx=stick.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),mz=stick.y+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0),l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}let speed=CLERKS[selected].speed*cargoSpeed();if(escort)speed=Math.min(speed,4.3);move(player,mx*speed*dt,mz*speed*dt);if(actionHeld&&elapsed-lastAction>.18)doAction(true);if(mode!=='play')return;
+immunity=Math.max(0,immunity-dt);let mx=stick.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),mz=stick.y+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0),l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}let speed=CLERKS[selected].speed*cargoSpeed();if(escort)speed=Math.min(speed,4.3);moveClerk(mx*speed*dt,mz*speed*dt,dt);if(actionHeld&&elapsed-lastAction>.18)doAction(true);if(mode!=='play')return;
 inviteShoppers();
-for(let c of customers){c.cool=Math.max(0,c.cool-dt);if(escort?.customer===c){if(c.checkout)leaveCheckout(c);c.browse=null;let dd=dist(c,player);if(dd>1.25)go(c,player,dt,3.8);let dep=DEPTS[escort.dept],target=TARGET(dep);if(Math.min(dist(player,target),dist(player,{x:dep.x-2.2,z:dep.z}))<1.6&&Math.min(dist(c,target),dist(c,{x:dep.x-2.2,z:dep.z}))<2.05){served++;completeService(escort,'Customer helped');closeEscort();}continue}
+for(let c of customers){c.cool=Math.max(0,c.cool-dt);if(c.stepAside){
+  const goal=c.stepAside;
+  if(elapsed<goal.until){
+    const d=dist(c,goal);
+    if(d>.01){
+      const step=Math.min(1,dt*3.2/d);
+      move(c,(goal.x-c.x)*step,(goal.z-c.z)*step);
+    }
+    continue;
+  }
+  c.stepAside=null;
+}
+if(escort?.customer===c){if(c.checkout)leaveCheckout(c);c.browse=null;let dd=dist(c,player);if(dd>1.25)go(c,player,dt,3.8);let dep=DEPTS[escort.dept],target=TARGET(dep);if(Math.min(dist(player,target),dist(player,{x:dep.x-2.2,z:dep.z}))<1.6&&Math.min(dist(c,target),dist(c,{x:dep.x-2.2,z:dep.z}))<2.05){served++;completeService(escort,'Customer helped');closeEscort();}continue}
 if(!visitCheckout(c,dt)){if(!c.goal||dist(c,c.goal)<.45){c.goal=spawn();c.path=[];c.repath=0}if(!browseShelf(c,dt))go(c,c.goal,dt,c.speed);}let dd=dist(c,player),canSee=!(order&&c.checkout?.x===TILLS[order.till].x)&&!escort&&immunity<=0&&c.cool<=0&&dd<CLERKS[selected].detect&&clearLine(c,player);c.alert=clamp(c.alert+(canSee?dt*2.1:-dt*2),0,1);if(c.alert>=1)catchPlayer(c)}
 if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').classList.remove('show')}fx=fx.filter(f=>(f.time-=dt)>0);}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');

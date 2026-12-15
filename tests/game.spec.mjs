@@ -595,3 +595,26 @@ test('solid shoppers and staffed register requests',async({page})=>{
  });
  expect(result).toEqual({blockedPlayer:true,blockedShopper:true,passedAround:true,empty:true,walking:true,arrived:true,held:true,released:true});
 });
+
+for(const startX of [-5,-7.65])test('walk out between two converging shoppers at x='+startX,async({page})=>{
+ await page.route('https://**/*',r=>r.abort());
+ await page.setContent(html);
+ await page.locator('#start').click();
+ const result=await page.evaluate(x=>{
+   newGame();
+   immunity=100;
+   customers=customers.slice(1,3);
+   Object.assign(player,{x,z:3});
+   customers.forEach((c,i)=>Object.assign(c,{x:x+(i ? .75 : -.75),z:3.5,goal:player}));
+   keys.add('s');
+   let distance=Infinity;
+   for(let i=0;i<60;i++){
+     tick(1/60);
+     for(const c of customers)distance=Math.min(distance,dist(c,player));
+   }
+   keys.clear();
+   return {distance,z:player.z};
+ },startX);
+ expect(result.distance).toBeGreaterThanOrEqual(.88);
+ expect(result.z).toBeGreaterThan(5);
+});

@@ -220,7 +220,7 @@ for name in ['mika','bruno','yuki']:
     eyes=[]
     locks=[]
     # Connected dark eye markings and a strong sweeping brow.
-    detail(head,ink,0,.009,.277,.046,.024,.013)
+    detail(head,ink,0,.009,.277,.043,.015,.013)
     for d in [-1,1]:
         x=d*.119
         head.profile(skin,[(-.098,.026,.028,d*.304,-.032),
@@ -255,7 +255,7 @@ for name in ['mika','bruno','yuki']:
         height=.85 if big else 1.14
         slope=.03 if ghost else .115 if big else .195
         ink_eye(head,d,height,slope,'96e743' if ghost else 'bb52c4' if mika else 'd36722',
-                ink if big else 'd95618' if mika else '799543',eyes,ink)
+                ink if big else 'd95618' if mika else '799543',eyes,ink,scale=.73)
         if ghost:
             # Continuous tubular frames, with separate arms at the temples.
             base=len(head.vertices)
@@ -263,16 +263,16 @@ for name in ['mika','bruno','yuki']:
                 t=tau*j/28
                 for k in range(6):
                     v=tau*k/6
-                    head.vertices.append((d*.129+(.122+.013*cos(v))*cos(t),
-                                          -.321-.013*sin(v),(.097+.013*cos(v))*sin(t)))
+                    head.vertices.append((d*.123+(.096+.010*cos(v))*cos(t),
+                                          -.309-.010*sin(v),(.075+.010*cos(v))*sin(t)))
                     head.colors.append(tuple(k/255 for k in bytes.fromhex(ink))+(1,))
                     def idx(a,b):
                         return base+(a%28)*6+b%6
                     head.faces.append((idx(j,k),idx(j+1,k),idx(j+1,k+1),idx(j,k+1)))
-            detail(head,ink,d*.249,.024,.246,.014,.014,.079)
+            detail(head,ink,d*.221,.017,.239,.011,.011,.076)
     detail(head,skin,0,-.059,.266,.022,.017,.02)
     if ghost:
-        detail(head,ink,0,.013,.325,.023,.009,.009)
+        detail(head,ink,0,.013,.312,.031,.008,.008)
         face_ribbon(head,ink,[(-.045,-.124,-.115),(.006,-.137,-.124),(.049,-.124,-.112)],.014)
         head.profile(denim,[(.105,.342,.32,0,0),(.234,.33,.308,0,-.025),
             (.36,.266,.232,-.035,-.069),(.422,.144,.145,-.083,-.09),
