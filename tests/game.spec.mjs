@@ -100,6 +100,15 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
      cmeshes.filter(m=>m.arms[0].name.startsWith('Sleeve')).length,pmesh.clips.size];
  });
  expect(counts).toEqual([6,6,42,42,42,42,42,42,8,6]);
+ const storefront=await page.evaluate(()=>{
+   const {world}=inspectStore();
+   const tills=world.getObjectByName('Checkout');
+   tills.computeBoundingBox();
+   const posters=[];
+   world.traverse(o=>{if(o.name.startsWith('Endcap'))posters.push(o.material.map)});
+   return [tills.count,tills.boundingBox.min.z>=LIMIT.z1,posters.length,new Set(posters).size];
+ });
+ expect(storefront).toEqual([5,true,12,6]);
  const carts=await page.evaluate(()=>{
    const {cmeshes,updatePerson}=inspectStore();
    return cmeshes.flatMap((m,i)=>{

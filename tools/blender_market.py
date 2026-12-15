@@ -111,6 +111,34 @@ for side in [-1,1]:
     block(cart,gold,side*.32,1.076,-.46,.11,.054,.054)
 cart.finish(mat)
 
+# Low checkout modules sit along the south rail. The camera sees the belt
+# from above, so the scanner, keypad and divider need distinct top faces.
+counter = part('Checkout',7,4)
+def till(c,x,y,z,w,h,d):
+    block(counter,c,x,y,z,w,h,d)
+
+till(purple,0,.45,0,1.98,.45,.57)
+till(dark,0,.92,0,2.04,.09,.61)
+till(white,0,1.015,0,2,.036,.58)
+till('473961',-.74,1.06,0,1.14,.025,.45)
+for side in [-1,1]:
+    till(pink,-.74,1.09,side*.49,1.16,.046,.038)
+    till(aqua,side*1.97,.53,0,.04,.33,.565)
+for j in range(6):
+    till('695989',-1.72+j*.36,1.087,0,.014,.006,.42)
+till(gold,-1.14,1.128,0,.044,.046,.4)
+till(dark,.77,1.067,0,.327,.032,.424)
+till(aqua,.77,1.105,0,.268,.009,.347)
+till(white,.77,1.117,0,.022,.006,.315)
+till(dark,1.53,1.15,-.04,.338,.108,.394)
+till('191635',1.53,1.282,-.23,.304,.028,.152)
+for j in range(3):
+    till(aqua,1.37+j*.16,1.316,-.23,.048,.009,.067)
+    for k in range(2):
+        till(gold if j==2 else white,1.37+j*.16,1.274,.035+k*.146,.062,.02,.051)
+till(pink,0,.68,.57,1.94,.063,.018)
+counter.finish(mat)
+
 for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','563523'),
                                      (gold,'804631','241931'),('a8e839','a56345','37204b'),
                                      ('7961e6','efae84','dbd5fa')]):
