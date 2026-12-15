@@ -89,7 +89,8 @@ def animate(parts):
                     obj.rotation_euler.z += .009*sin(t)
                     obj.rotation_euler.x = .105+.022*cos(2*t) if run and not carry else 0
                 elif index == 1:
-                    obj.rotation_euler.y = .036*sin(t) + (-.112 if mika else .062 if ghost else 0)
+                    roll = -.112 if mika else .062 if ghost else 0
+                    obj.rotation_euler.y = (.16 if clip=="Idle" else 1)*(roll+.036*sin(t))
                     obj.rotation_euler.x = (.096 if big else .056 if mika else -.025) - (.077 if run and not carry else 0)
                     obj.rotation_euler.z = .19*sin(t) if clip=='Guide' else 0
                 elif index < 4 or obj.name.startswith(('Knee','Ankle')):
@@ -320,9 +321,17 @@ for name in ['mika','bruno','yuki']:
                 x=d*(.141+.018*j)
                 detail(head,'ef997c' if mika else 'efb7a4',x,-.065+.004*j,
                        .269-1.55*x*x,.004,.009,.003,d*.38,.85)
+    # Mirror each layer across the nose so both corners rise together.
+    mouth_start=len(head.vertices)
+    def smile(color,half,depth):
+        assert half[0][0]==0
+        left=[(-x,lo,hi) for x,lo,hi in reversed(half[1:])]
+        face_ribbon(head,color,left+half,depth)
+
     if ghost:
         detail(head,ink,0,.005,.305,.031,.006,.006)
-        face_ribbon(head,ink,[(-.04,-.116,-.112),(.002,-.128,-.119),(.032,-.119,-.111),(.046,-.105,-.102)],.014)
+        smile(ink,[(0,-.126,-.116),(.017,-.124,-.114),
+                   (.034,-.118,-.110),(.048,-.107,-.103)],.008)
         head.profile(denim,[(.105,.342,.32,0,0),(.234,.33,.308,0,-.025),
             (.36,.266,.232,-.035,-.069),(.422,.144,.145,-.083,-.09),
             (.43,.036,.048,-.138,-.114)],16)
@@ -330,17 +339,17 @@ for name in ['mika','bruno','yuki']:
             (.202,.367,.35,0,0),(.219,.332,.312,0,0)],16)
         detail(head,lemon,-.197,.146,.295,.036,.022,.009)
     else:
-        mouth_start=len(head.vertices)
         if big:
-            face_ribbon(head,ink,[(-.085,-.119,-.113),(-.046,-.139,-.116),
-                (.029,-.138,-.109),(.083,-.118,-.094),(.114,-.084,-.081)],.006)
-            face_ribbon(head,snow,[(-.048,-.124,-.121),(.022,-.125,-.116),(.086,-.104,-.101)],.010)
+            smile(ink,[(0,-.142,-.113),(.032,-.139,-.111),(.063,-.13,-.106),
+                       (.084,-.116,-.1),(.098,-.097,-.092)],.007)
+            smile(snow,[(0,-.128,-.119),(.031,-.125,-.117),
+                        (.057,-.118,-.113),(.075,-.109,-.107)],.011)
         else:
-            face_ribbon(head,ink,[(-.078,-.102,-.097),(-.052,-.139,-.106),
-                (-.015,-.156,-.11),(.03,-.155,-.108),(.074,-.131,-.098),(.099,-.085,-.08)],.008)
-            face_ribbon(head,snow,[(-.058,-.112,-.109),(-.023,-.128,-.116),
-                (.03,-.128,-.115),(.079,-.103,-.101)],.012)
-            face_ribbon(head,pink,[(-.028,-.144,-.142),(.009,-.15,-.136),(.045,-.144,-.14)],.012)
+            smile(ink,[(0,-.156,-.109),(.024,-.153,-.108),(.05,-.142,-.104),
+                       (.071,-.122,-.098),(.087,-.094,-.089)],.008)
+            smile(snow,[(0,-.129,-.115),(.023,-.126,-.114),(.05,-.117,-.11),
+                        (.07,-.106,-.104)],.012)
+            smile(pink,[(0,-.149,-.136),(.018,-.147,-.137),(.033,-.141,-.139)],.012)
         mouth_end=len(head.vertices)
         cap = '99d4c8' if big else 'e94188'
         head.profile(cap,[(.115,.354,.327,0,0),(.179,.357,.332,0,0),(.235,.34,.309,0,-.01),
@@ -408,8 +417,11 @@ for name in ['mika','bruno','yuki']:
         grin=new_shape('Grin')
         for i in range(mouth_start,mouth_end):
             v=grin.data[i].co
-            v.x*=1.06
-            v.z+=(v.z+.12)*.20+.08*abs(v.x)
+            # Maintain the cheek depth as the smile widens.
+            x=v.x
+            v.x*=1.045
+            v.y+=1.47*.89*(v.x*v.x-x*x)/(.91*.91)
+            v.z+=(v.z+.11)*.14+.007*(v.x/.09)**2
     face.active_shape_key_index=0
     for key in face.data.shape_keys.key_blocks[1:]:
         assert key.value == 0, key.name
