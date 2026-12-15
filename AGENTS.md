@@ -34,3 +34,8 @@ A visually distinctive, polished supermarket stealth/stockroom game. The origina
 - Prior checks reported: deployment READY, HTTP 200, JS syntax checks and 500 equivalent pathfinding route comparisons. Interactive regression, screenshots, audio playback and device FPS still unverified.
 - Older feature/character-overhaul diverged from main (9 ahead, 4 behind before this documentation commit). PR #2 is not the integration path; do not merge it as-is. Recover only demonstrably missing changes if needed.
 - Next concrete task: interactive regression of the mobile candidate, compare to production, then integrate only if checks pass. Then art comparison and the highest-impact visible gap.
+
+## Local art pass (2026-12-15)
+- Production, GitHub main and local main matched db7371fe194ea0eb14d3bbfcddc88c838ad85917 (PR #3 merged). Branch art/product-labels has uncommitted packaging changes. No deployment or preview URL.
+- Regenerated market.blend and market.glb with Blender 5.3. Reviewed local art/products.png. Build and character checks passed. All 23 original mesh names and vertex colors present. Tallest product 0.536 fits 0.57 shelf clearance.
+- Next check product readability at gameplay scale on desktop and phone with the ink shader. Interactive regression and audio remain unverified here.
