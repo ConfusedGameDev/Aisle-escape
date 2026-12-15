@@ -574,7 +574,9 @@ function installCashier(x,lane){
   const head=part('Look',0,1.698);
   const arms=[];
   for(const [side,sign] of [['L',-1],['R',1]]){
-    part('Shoe'+side,sign*.143,.827);
+    part('Thigh'+side,sign*.143,.827);
+    part('Shin'+side,sign*.143,.501);
+    part('Shoe'+side,sign*.143,.16);
     const arm=part('Sleeve'+side,sign*.293,1.355);
     arm.scale.y=1.1;
     arms.push(arm);
@@ -658,14 +660,18 @@ function dressShopper(m,id){
       cart.add(item);
     });
   }
+  m.knees=[];m.feet=[];
   for(const [i,side] of ['L','R'].entries()){
-    for(const [parts,prefix] of [[m.arms,'Sleeve'],[m.legs,'Shoe']]){
-      const limb=clone(prefix+side);
-      limb.position.set((i===0?-1:1)*(parts===m.arms?.293:.143),parts===m.arms?1.355:.827,0);
-      if(m.cart&&parts===m.arms)limb.position.x=i===0?-.31:.31;
-      m.g.add(limb);
-      parts[i]=limb;
-    }
+    const sign=i===0?-1:1;
+    const arm=clone('Sleeve'+side),leg=clone('Thigh'+side);
+    const knee=clone('Shin'+side),shoe=clone('Shoe'+side);
+    arm.position.set(sign*(m.cart ? .31 : .293),1.355,0);
+    leg.position.set(sign*.143,.827,0);
+    knee.position.set(0,-.326,0);
+    shoe.position.set(0,-.341,0);
+    leg.add(knee);knee.add(shoe);
+    m.g.add(arm,leg);
+    m.arms[i]=arm;m.legs[i]=leg;m.knees[i]=knee;m.feet[i]=shoe;
   }
 }
 function animateShopper(a,m,moving){
@@ -676,21 +682,27 @@ function animateShopper(a,m,moving){
   const clock=elapsed+a.id*.79;
   // Half a cycle advances one step. During stance, counter the distance
   // travelled by the root so each shoe stays planted until toe-off.
-  const step=m.cart?.39:.46;
+  const step=m.cart ? .39 : .46;
   const phase=a.walk/(5*step);
   const sway=moving&&!calm?Math.sin(phase*Math.PI):0;
+  const bob=moving ? -.054+.028*sway*sway : 0;
   for(let i=0;i<2;i++){
     const leg=m.legs[i],t=(phase+i)%2;
     const swing=t>1;
-    const lift=moving&&swing?Math.sin((t-1)*Math.PI):0;
-    const offset=moving?step*(swing?-.5*Math.cos((t-1)*Math.PI):.5-t):0;
-    leg.rotation.x=-offset*.88;
-    leg.position.z=offset+.827*Math.sin(leg.rotation.x);
-    leg.position.y=.827*Math.cos(leg.rotation.x)+.093*lift+
-      Math.max(.27*Math.sin(leg.rotation.x),-.165*Math.sin(leg.rotation.x));
+    const lift=moving&&swing?Math.sin((t-1)*Math.PI)**2:0;
+    const offset=moving?step*(swing?-.5*Math.cos((t-1)*Math.PI):.5-t)/m.g.scale.z:0;
+    // Solve the two links to a ground-relative ankle target. Cancel both
+    // rotations at the shoe so its sole stays level throughout stance.
+    const upper=.326,lower=.341,down=upper+lower+bob-.108*lift;
+    const reach=Math.hypot(down,offset);
+    const bend=Math.acos(clamp((reach*reach-upper*upper-lower*lower)/(2*upper*lower),-1,1));
+    leg.position.y=.827+bob;
+    leg.rotation.x=-Math.atan2(offset,down)-Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
+    m.knees[i].rotation.x=bend;
+    m.feet[i].rotation.x=-leg.rotation.x-bend+.16*lift;
+    m.arms[i].position.y=1.355+(m.cart?0:bob);
     if(!m.cart)m.arms[i].rotation.x=offset*1.45;
   }
-  const bob=.032*sway*sway;
   m.torso.position.y=bob;
   m.torso.rotation.z=sway*.028;
   m.head.position.y=1.698+bob+(calm?0:.035*interest);
@@ -747,7 +759,7 @@ function poseCart(a,m){
 }
 function installMarket({scene:kit}){
   const required=['Rack','Cart',...DEPTS.map((_,i)=>'Product'+i)];
-  for(let i=0;i<5;i++) for(const part of ['Shopper','Look','SleeveL','SleeveR','ShoeL','ShoeR'])required.push(part+i);
+  for(let i=0;i<5;i++) for(const part of ['Shopper','Look','SleeveL','SleeveR','ThighL','ThighR','ShinL','ShinR','ShoeL','ShoeR'])required.push(part+i);
   if(!required.every(name=>kit.getObjectByName(name)?.isMesh))return;
   kit.traverse(o=>{if(o.isMesh&&o.geometry.hasAttribute('color'))o.material=clerkPaint});
   market=kit;

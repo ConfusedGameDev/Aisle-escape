@@ -173,10 +173,15 @@ for i,(shirt,skin,hair,accent,iris) in enumerate(styles):
         detail(body,accent,-.113,1.248,.196,.037,.034,.009,.62)
     if i==0:
         detail(body,ink,0,1.163,.193,.031,.343,.027,-.68)
+        detail(body,ink,0,1.163,-.193,.031,.343,.027,-.68)
+        detail(body,gold,.038,1.116,-.221,.048,.031,.009,-.68)
         block(body,purple,.152,.968,.192,.164,.107,.069,-.12)
         block(body,gold,.152,.968,.263,.04,.03,.012)
     elif i==1:
         detail(body,denim,0,1.358,-.105,.272,.129,.191,0,.76)
+        detail(body,aqua,0,1.397,-.16,.224,.081,.143,0,.72)
+        for d in [-1,1]:
+            detail(body,snow,d*.092,1.065,-.184,.107,.022,.015,-d*.48)
         for d in [-1,1]:
             detail(body,white,d*.068,1.306,.193,.012,.096,.013,-d*.14)
         block(body,'248caf',0,1.018,.18,.17,.076,.031)
@@ -188,8 +193,16 @@ for i,(shirt,skin,hair,accent,iris) in enumerate(styles):
         block(body,purple,0,1.165,-.209,.25,.28,.113)
         block(body,aqua,0,1.062,-.31,.202,.11,.045)
         block(body,gold,0,1.12,-.36,.162,.012,.008)
+        block(body,ink,0,1.297,-.325,.093,.061,.012,.16)
+        block(body,gold,0,1.297,-.34,.048,.03,.01,.16)
+        for d in [-1,1]:
+            detail(body,ink,d*.173,1.263,-.306,.021,.15,.029)
+            detail(body,white,d*.173,1.214,-.335,.028,.03,.01)
     elif i==4:
         band(purple,.626,1.096,.278,.247,.21)
+        detail(body,accent,-.082,1.153,-.215,.072,.316,.041,.22)
+        for y in [.894,.95]:
+            detail(body,gold,-.135,y,-.259,.069,.011,.009,.22)
         band(ink,.608,.66,.286,.282,.219)
         for y in [.756,.879,1.002]:
             detail(body,gold,-.038,y,.211,.022,.023,.009)
@@ -251,6 +264,10 @@ for i,(shirt,skin,hair,accent,iris) in enumerate(styles):
     mouth=range(start,len(head.vertices))
     if i==0:
         head.shape(hair,0,.319,-.157,.165,.148,.17,.83)
+        detail(head,gold,0,.256,-.167,.181,.03,.166)
+        for d in [-1,1]:
+            detail(head,aqua,d*.092,.264,-.301,.102,.077,.04,d*.4)
+        detail(head,purple,0,.263,-.343,.042,.046,.024)
         for d in [-1,1]:
             detail(head,aqua,d*.099,.29,.047,.109,.087,.068,d*.38)
         detail(head,purple,0,.29,.11,.053,.056,.047)
@@ -259,10 +276,14 @@ for i,(shirt,skin,hair,accent,iris) in enumerate(styles):
             (.342,.22,.23,0,-.028),(.364,.077,.108,0,-.02)],16)
         detail(head,aqua,0,.159,.243,.337,.028,.242,0,.77)
         detail(head,gold,0,.264,.291,.06,.054,.02,.7)
+        detail(head,aqua,0,.158,-.303,.154,.035,.026)
+        detail(head,gold,0,.364,-.022,.044,.025,.044)
     elif i==2:
         for j in range(5):
             head.shape(hair,(j-2)*.116,.233-abs(j-2)*.02,.126,.117,.134,.152,.8)
-        detail(head,snow,0,.162,0,.36,.039,.318,0,.62)
+        detail(head,snow,0,.162,0,.36,.039,.342,0,.62)
+        for j in range(4):
+            head.shape(hair,(j-1.5)*.124,.236,-.147,.119,.127,.13,.78,n=8,rows=4)
         for d in [-1,1]:
             detail(head,ink,d*.126,.008,.306,.124,.078,.019)
             detail(head,aqua,d*.135,.024,.33,.059,.009,.005,-.52)
@@ -270,6 +291,15 @@ for i,(shirt,skin,hair,accent,iris) in enumerate(styles):
         detail(head,ink,0,.013,.325,.023,.009,.009)
         head.profile(hair,[(-.326,.273,.175,0,-.151),(-.165,.345,.209,0,-.123),
             (.11,.32,.221,0,-.094),(.252,.234,.201,0,-.064)],12)
+        for j in range(5):
+            u=(j-2)*.112
+            head.profile(hair,[(-.367+abs(u)*.31,.012,.016,u-.047,-.278+u*u),
+                (-.206,.103,.063,u,-.319+u*u),(.027,.078,.05,u+.028,-.278+u*u)],8)
+    for d in [-1,1]:
+        if i==3:
+            detail(head,'99529f',d*.391,.379,-.297,.057,.022,.017,d*.48)
+        if i==4:
+            detail(head,'fff9f3',d*.122,-.072,-.348,.049,.014,.009,d*.41)
     if i in (0,3,4):
         for j in range(4):
             u=(j-1.5)*.108
@@ -301,9 +331,16 @@ for i,(shirt,skin,hair,accent,iris) in enumerate(styles):
         arm.shape(skin,0,-.536,0,.084,.112,.083,.74,n=8,rows=4)
         detail(arm,skin,-d*.058,-.535,.052,.042,.062,.041,.24,.84)
         arm.finish(mat)
-        leg=Part('Shoe'+tag+str(i),None,x+d*.143,.827,0)
-        leg.profile(denim,[(-.68,.091,.1,0,0),(-.413,.125,.122,0,0),
-            (-.326,.11,.119,0,.01),(-.092,.134,.146,0,0),(.041,.117,.122,0,0)],10)
+        thigh=Part('Thigh'+tag+str(i),None,x+d*.143,.827,0)
+        thigh.profile(denim,[(-.382,.089,.09,0,0),(-.326,.111,.119,0,0),
+            (-.092,.134,.146,0,0),(.041,.117,.122,0,0)],10)
+        detail(thigh,shirt,d*.123,-.176,0,.014,.11,.024)
+        thigh.finish(mat)
+        shin=Part('Shin'+tag+str(i),None,x+d*.143,.501,0)
+        shin.profile(denim,[(-.34,.091,.1,0,0),(-.087,.125,.122,0,0),
+            (0,.11,.119,0,0),(.045,.089,.087,0,0)],10)
+        shin.finish(mat)
+        leg=Part('Shoe'+tag+str(i),None,x+d*.143,.16,0)
         detail(leg,ink,0,-.762,.054,.142,.064,.219)
         detail(leg,snow,0,-.746,.054,.144,.042,.222)
         detail(leg,shirt,0,-.685,.058,.137,.076,.207)
@@ -311,6 +348,8 @@ for i,(shirt,skin,hair,accent,iris) in enumerate(styles):
         detail(leg,accent,0,-.605,-.023,.122,.035,.129)
         for y in [-.64,-.612]:
             detail(leg,white,0,y,.122,.072,.011,.025)
+        detail(leg,accent,0,-.672,-.146,.076,.032,.014)
+        leg.vertices=[(u,v,y+.667) for u,v,y in leg.vertices]
         leg.finish(mat)
 
 for area in bpy.context.screen.areas:

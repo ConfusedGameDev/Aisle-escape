@@ -71,3 +71,7 @@ For completed changes, merge into main after relevant checks, monitor the produc
 ## Customer style from local 57d18596ea6014ad723371f686409b7734c017af
 - Rebuilt all five customer models using shared clerk face profiles and eye ribbons in tools/parts.py. Updated customer and cashier pivots, sneakers, jackets and cart reach. Playable character binaries untouched.
 - Verified all three rebuilt clerk mesh position buffers against shipped exports in an isolated Blender build. Local build and all eight Edge tests passed. Staged in-engine lineup beside Mika in art/style.png. GitHub connector last reported revoked authorization. Check remote main before publishing both local commits.
+
+## Customer stride from local ad27d36
+- Split leg meshes into thighs, shins and shoes with independent knee and ankle rotations. Added rear garment, hair and accessory detail for the overhead view.
+- Build and all eight Edge tests passed. Added world-space shoe placement checks across both stance phases for eight shoppers. Staged rear view in art/backAfter.png. Physical phone performance remains unverified.

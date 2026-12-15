@@ -188,12 +188,22 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
        Math.abs(m.head.rotation.y)>.1&&
        (m.cart?m.arms.every(arm=>Math.abs(arm.rotation.x+Math.atan2(.458,.279))<.01)
               :m.arms[0].rotation.z<0);
-     const start=a.z+m.legs[0].position.z-.827*Math.sin(m.legs[0].rotation.x);
-     a.alert=0;a.walk=.75;a.z+=.15;
-     updatePerson(a,m,false);
-     const end=a.z+m.legs[0].position.z-.827*Math.sin(m.legs[0].rotation.x);
+     const sole=i=>m.feet[i].localToWorld(m.feet[i].position.clone().set(0,-.159,0));
+     const step=m.cart ? .39 : .46;
+     const start=sole(0);
+     a.alert=0;
+     let planted=true,raised=false,second;
+     for(let k=1;k<=32;k++){
+       a.walk=5*step*k/16;a.z=1+step*k/16;
+       updatePerson(a,m,false);
+       if(k===16)second=sole(1);
+       const side=k<=16?0:1;
+       const foot=sole(side);
+       planted&&=Math.abs(foot.y)<.003&&foot.distanceTo(side?second:start)<.003;
+       raised||=sole(1-side).y>.08&&m.knees[1-side].rotation.x>.6;
+     }
      return reacts&&!m.ex.visible&&m.head.morphTargetInfluences[notice]===0&&
-       m.arms[0].rotation.z===0&&Math.abs(start-end)<.001;
+       m.arms[0].rotation.z===0&&planted&&raised;
    });
  });
  expect(reactions).toEqual(Array(8).fill(true));
