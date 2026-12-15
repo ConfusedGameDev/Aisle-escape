@@ -101,9 +101,35 @@ function updateHUD(){let c=CLERKS[selected],t=Math.ceil(remaining),q=context();h
 const keys=new Set();let stick={x:0,y:0,id:null};function resetStick(){stick.x=stick.y=0;stick.id=null;$('knob').style.transform='translate(0,0)'}function stickMove(e){let r=$('stick').getBoundingClientRect(),rad=r.width*.34,dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,d=Math.hypot(dx,dy),f=d>rad?rad/d:1;stick.x=dx*f/rad;stick.y=dy*f/rad;$('knob').style.transform=`translate(${dx*f}px,${dy*f}px)`} $('stick').onpointerdown=e=>{e.preventDefault();stick.id=e.pointerId;$('stick').setPointerCapture(e.pointerId);stickMove(e)};$('stick').onpointermove=e=>{if(e.pointerId===stick.id)stickMove(e)};for(let k of ['pointerup','pointercancel','lostpointercapture'])$('stick').addEventListener(k,e=>{if(e.pointerId===stick.id)resetStick()});
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e','q',' ','escape'].includes(k)&&['play','pause'].includes(mode))e.preventDefault();if(k==='escape'&&!e.repeat){if(mode==='play')setMode('pause');else if(mode==='pause')setMode('play');return}keys.add(k);if((k==='e'||k===' ')&&!e.repeat){actionHeld=true;doAction()}if(k==='q'&&!e.repeat)dropStock(true)});window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();keys.delete(k);if(k==='e'||k===' ')actionHeld=false});$('action').onpointerdown=e=>{e.preventDefault();$('action').setPointerCapture(e.pointerId);actionHeld=true;doAction()};for(let k of ['pointerup','pointercancel','lostpointercapture'])$('action').addEventListener(k,()=>actionHeld=false);$('drop').onclick=()=>dropStock(true);window.addEventListener('blur',()=>{if(mode==='play')setMode('pause')});document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')setMode('pause')});
 $('start').onclick=()=>{try{newGame()}catch(e){console.error(e);render3=null;fb.classList.remove('hidden');try{newGame()}catch(err){$('start').textContent='Retry shift';alert('Unable to start: '+err.message);return}}try{audio.init()}catch(e){console.warn(e)}};$('help').onclick=()=>setMode('help');$('helpBack').onclick=()=>setMode('menu');$('pause').onclick=()=>setMode('pause');$('resume').onclick=()=>{audio.init();setMode('play')};$('restart').onclick=$('again').onclick=()=>{audio.init();newGame()};$('quit').onclick=$('endMenu').onclick=()=>setMode('menu');$('menuMusic').onclick=$('mute').onclick=$('pauseMusic').onclick=()=>audio.toggleMusic();$('pauseSound').onclick=()=>audio.toggle();
+function pushesCart(id){return id===0||id===4||id===5}
+const browseDuration=2.6;
+function browseShelf(c,dt){
+  if(pushesCart(c.id)||c.alert>0||c.cool>0||escort?.customer===c){
+    c.browse=null;
+    return false;
+  }
+  if(!c.browse){
+    if(elapsed<(c.nextBrowse??1+c.id*.4))return false;
+    const dept=DEPTS.findIndex(d=>{
+      const gap=Math.abs(c.x-d.x);
+      return gap>=1.94&&gap<=2.44&&Math.abs(c.z-d.z)<2.25;
+    });
+    if(dept<0)return false;
+    c.browse={dept,time:0,heading:c.angle};
+    c.nextBrowse=elapsed+11+c.id;
+  }
+  const b=c.browse;
+  b.time+=dt;
+  const target=Math.sign(DEPTS[b.dept].x-c.x)*Math.PI/2;
+  const delta=target-b.heading;
+  const turn=clamp(Math.min(b.time,browseDuration-b.time)/.42,0,1);
+  c.angle=b.heading+Math.atan2(Math.sin(delta),Math.cos(delta))*turn*turn*(3-2*turn);
+  if(b.time>=browseDuration){c.browse=null;return false}
+  return true;
+}
 function tick(dt){elapsed+=dt;remaining=Math.max(0,remaining-dt);immunity=Math.max(0,immunity-dt);let mx=stick.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),mz=stick.y+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0),l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}let speed=CLERKS[selected].speed*cargoSpeed();if(escort)speed=Math.min(speed,4.3);move(player,mx*speed*dt,mz*speed*dt);if(actionHeld&&elapsed-lastAction>.18)doAction(true);if(mode!=='play')return;
-for(let c of customers){c.cool=Math.max(0,c.cool-dt);if(escort?.customer===c){let dd=dist(c,player);if(dd>1.25)go(c,player,dt,3.8);let dep=DEPTS[escort.dept],target=TARGET(dep);if(Math.min(dist(player,target),dist(player,{x:dep.x-2.2,z:dep.z}))<1.6&&Math.min(dist(c,target),dist(c,{x:dep.x-2.2,z:dep.z}))<2.05){served++;score+=150;c.cool=15;c.goal=null;c.path=[];escort=null;immunity=5;audio.sfx('stock');showToast('Customer helped! +150 pts',false,'helped');}continue}
-if(!c.goal||dist(c,c.goal)<.45){c.goal=spawn();c.path=[];c.repath=0}go(c,c.goal,dt,c.speed);let dd=dist(c,player),canSee=!escort&&immunity<=0&&c.cool<=0&&dd<CLERKS[selected].detect&&clearLine(c,player);c.alert=clamp(c.alert+(canSee?dt*2.1:-dt*2),0,1);if(c.alert>=1)catchPlayer(c)}
+for(let c of customers){c.cool=Math.max(0,c.cool-dt);if(escort?.customer===c){c.browse=null;let dd=dist(c,player);if(dd>1.25)go(c,player,dt,3.8);let dep=DEPTS[escort.dept],target=TARGET(dep);if(Math.min(dist(player,target),dist(player,{x:dep.x-2.2,z:dep.z}))<1.6&&Math.min(dist(c,target),dist(c,{x:dep.x-2.2,z:dep.z}))<2.05){served++;score+=150;c.cool=15;c.goal=null;c.path=[];escort=null;immunity=5;audio.sfx('stock');showToast('Customer helped! +150 pts',false,'helped');}continue}
+if(!c.goal||dist(c,c.goal)<.45){c.goal=spawn();c.path=[];c.repath=0}if(!browseShelf(c,dt))go(c,c.goal,dt,c.speed);let dd=dist(c,player),canSee=!escort&&immunity<=0&&c.cool<=0&&dd<CLERKS[selected].detect&&clearLine(c,player);c.alert=clamp(c.alert+(canSee?dt*2.1:-dt*2),0,1);if(c.alert>=1)catchPlayer(c)}
 if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').classList.remove('show')}fx=fx.filter(f=>(f.time-=dt)>0);if(remaining<=0)finish(false);}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const meters=[$('menuMusic'),$('mute')].map(button=>{
@@ -442,7 +468,7 @@ world.updateMatrixWorld(true);let batches=new Map();world.traverse(o=>{if(o.isMe
 // Keep signs, floor markers and interaction bounds independent of the market kit.
 let market=null;
 function dressShopper(m,id){
-  const variant=id%3;
+  const variant=id===3?3:id===7?4:id%3;
   const clone=name=>market.getObjectByName(name+variant).clone();
   const body=clone('Shopper');
   body.position.set(0,0,0);
@@ -450,7 +476,10 @@ function dressShopper(m,id){
     if(child!==m.ex && child!==m.crate && child.material!==shMat) child.visible=false;
   }
   m.g.add(body);
-  if(id===0||id===4||id===5){
+  if(variant===3)m.g.scale.set(.9,.92,.95);
+  if(variant===4)m.g.scale.set(1.11,1.04,1.06);
+  if(id===6)m.g.scale.set(.96,1.07,.99);
+  if(pushesCart(id)){
     const cart=market.getObjectByName('Cart').clone();
     cart.name='ShoppingCart';
     cart.scale.set(.9,1,.9);
@@ -477,6 +506,31 @@ function dressShopper(m,id){
     }
   }
 }
+function poseBrowsing(a,m){
+  const b=a.browse;
+  if(m.sample)m.sample.visible=false;
+  if(!b||!market||a.alert>0||escort?.customer===a)return;
+  const t=b.time;
+  const ease=v=>{const u=clamp(v,0,1);return u*u*(3-2*u)};
+  const reach=ease(Math.min(t-.32,2.28-t)/.4);
+  const lift=ease(Math.min(t-.73,1.87-t)/.39);
+  const arm=m.arms[1];
+  arm.rotation.x=-1.48*reach-.55*lift;
+  if(t<.72||t>1.88)return;
+  if(m.sampleDept!==b.dept){
+    if(m.sample)m.g.remove(m.sample);
+    m.sample=market.getObjectByName('Product'+b.dept).clone();
+    m.sample.scale.setScalar(.72);
+    m.sampleDept=b.dept;
+    m.g.add(m.sample);
+  }
+  const item=m.sample;
+  item.visible=true;
+  item.position.set(0,-.407,0).applyQuaternion(arm.quaternion).add(arm.position);
+  item.position.z+=.14;
+  item.rotation.set(-.16*lift,Math.PI+.65*Math.sin((t-.72)*5),0);
+  item.scale.setScalar(.72*ease(Math.min(t-.72,1.88-t)/.13));
+}
 // Test the basket and front wheels against fixtures without moving the AI.
 function poseCart(a,m){
   for(let step=0;step<=12;step++){
@@ -492,7 +546,7 @@ function poseCart(a,m){
 }
 function installMarket({scene:kit}){
   const required=['Rack','Cart',...DEPTS.map((_,i)=>'Product'+i)];
-  for(let i=0;i<3;i++) for(const part of ['Shopper','SleeveL','SleeveR','ShoeL','ShoeR'])required.push(part+i);
+  for(let i=0;i<5;i++) for(const part of ['Shopper','SleeveL','SleeveR','ShoeL','ShoeR'])required.push(part+i);
   if(!required.every(name=>kit.getObjectByName(name)?.isMesh))return;
   kit.traverse(o=>{if(o.isMesh&&o.geometry.hasAttribute('color'))o.material=clerkPaint});
   market=kit;
@@ -516,7 +570,7 @@ function installMarket({scene:kit}){
   cmeshes.forEach((m,i)=>dressShopper(m,customers[i].id));
 }
 let pmesh=null,cmeshes=[],pmeshPiles=[];function reset(){actors.clear();pmesh=player?makePerson(player,true):null;cmeshes=customers.map(c=>{const m=makePerson(c,false);if(market)dressShopper(m,c.id);return m});pmeshPiles=[]}
-function gLocal(g,node){return g.worldToLocal(node.getWorldPosition(new T.Vector3()));}function updatePerson(a,m,isPlayer){const distance=m.lastWalk<0?0:Math.hypot(a.x-m.g.position.x,a.z-m.g.position.z);m.g.position.set(a.x,0,a.z);m.g.rotation.y=a.angle;let moving=Math.abs(a.walk-m.lastWalk)>.0001;m.lastWalk=a.walk;let stride=moving?Math.sin(a.walk*(isPlayer&&selected===0?1.8:1.4))*(isPlayer&&selected===1?.38:.55):0;m.legs[0].rotation.x=stride;m.legs[1].rotation.x=-stride;m.arms[0].rotation.x=isPlayer&&inventory.length?-1.15:-stride*.65;m.arms[1].rotation.x=isPlayer&&inventory.length?-1.15:stride*.65;if(m.cart)poseCart(a,m);m.crate.visible=isPlayer&&inventory.length>0;if(m.crate.visible)m.products.forEach((b,i)=>{b.visible=i<inventory.length;b.material=material(DEPTS[inventory[i%inventory.length]].color)});m.ex.visible=!isPlayer&&(a.alert>.08||escort?.customer===a);if(m.ex.visible){const guided=escort?.customer===a,urgency=guided?1:a.alert;const pulse=reduceMotion.matches?1:1+.10*urgency*Math.sin(performance.now()/100);const size=(.42+.28*urgency)*pulse;m.ex.scale.set(size,size,1);m.ex.position.y=2.3+(reduceMotion.matches?0:.08*urgency*Math.sin(performance.now()/160));}if(isPlayer&&m.mixer){
+function gLocal(g,node){return g.worldToLocal(node.getWorldPosition(new T.Vector3()));}function updatePerson(a,m,isPlayer){const distance=m.lastWalk<0?0:Math.hypot(a.x-m.g.position.x,a.z-m.g.position.z);m.g.position.set(a.x,0,a.z);m.g.rotation.y=a.angle;let moving=Math.abs(a.walk-m.lastWalk)>.0001;m.lastWalk=a.walk;let stride=moving?Math.sin(a.walk*(isPlayer&&selected===0?1.8:1.4))*(isPlayer&&selected===1?.38:.55):0;m.legs[0].rotation.x=stride;m.legs[1].rotation.x=-stride;m.arms[0].rotation.x=isPlayer&&inventory.length?-1.15:-stride*.65;m.arms[1].rotation.x=isPlayer&&inventory.length?-1.15:stride*.65;if(m.cart)poseCart(a,m);else if(!isPlayer)poseBrowsing(a,m);m.crate.visible=isPlayer&&inventory.length>0;if(m.crate.visible)m.products.forEach((b,i)=>{b.visible=i<inventory.length;b.material=material(DEPTS[inventory[i%inventory.length]].color)});m.ex.visible=!isPlayer&&(a.alert>.08||escort?.customer===a);if(m.ex.visible){const guided=escort?.customer===a,urgency=guided?1:a.alert;const pulse=reduceMotion.matches?1:1+.10*urgency*Math.sin(performance.now()/100);const size=(.42+.28*urgency)*pulse;m.ex.scale.set(size,size,1);m.ex.position.y=2.3+(reduceMotion.matches?0:.08*urgency*Math.sin(performance.now()/160));}if(isPlayer&&m.mixer){
 updateClerk(m,distance);
 if(m.socket){m.socket.updateWorldMatrix(true,false);m.crate.position.copy(gLocal(m.g,m.socket));} }else if(isPlayer){m.g.position.y=m.cart?0:moving?Math.abs(Math.sin(a.walk*1.4))*.055:Math.sin(performance.now()/450)*.012;m.g.rotation.z=m.cart?0:moving?Math.sin(a.walk*1.4)*.035:0;}}
 function resize(){

@@ -120,6 +120,26 @@ test('Blender market and animated clerk load during a shift',async({page})=>{
    });
  });
  expect(carts).toEqual([true,true,true]);
+ const browsing=await page.evaluate(()=>{
+   const {cmeshes,updatePerson}=inspectStore();
+   const customer=id=>({...customers[id],x:DEPTS[2].x-2.1,z:DEPTS[2].z,
+     angle:0,nextBrowse:0,alert:0,cool:0,browse:null});
+   const c=customer(3),m=cmeshes[3];
+   const stopped=browseShelf(c,1.3);
+   updatePerson(c,m,false);
+   const inspecting=m.sample?.visible&&m.sample.name==='Product2'&&
+     Math.abs(c.angle-Math.PI/2)<.01;
+   const resumed=!browseShelf(c,1.4)&&!browseShelf(c,.1);
+   updatePerson(c,m,false);
+   const hidden=!m.sample.visible;
+   const other=customer(7);
+   browseShelf(other,1);
+   other.alert=.2;
+   const interrupted=!browseShelf(other,.1)&&!other.browse;
+   const outfits=!!m.g.getObjectByName('Shopper3')&&!!cmeshes[7].g.getObjectByName('Shopper4');
+   return [stopped,inspecting,resumed,hidden,interrupted,outfits,!browseShelf(customer(0),1)];
+ });
+ expect(browsing).toEqual(Array(7).fill(true));
  const transitions=await page.evaluate(()=>{
    const {pmesh:m,updatePerson}=inspectStore();
    const a={...player};
