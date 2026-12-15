@@ -120,16 +120,25 @@ for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','5
     s(shirt,0,.94,0,.36,.412,.25,.66)
     s(white,0,.76,0,.362,.043,.251,.65)
     s(dark,0,1.23,0,.26,.096,.24,.67)
+    head = part('Look'+str(i),x)
+    s = head.shape
+    eyes, brows = [], []
     s(skin,0,1.578,0,.423,.36,.35,.69,n=16)
     s(hair,0,1.69,-.158,.462,.376,.312,.79)
     for side in [-1,1]:
         s(skin,side*.423,1.54,0,.075,.096,.066)
+        start = len(head.vertices)
         s(white,side*.148,1.59,.335,.094,.113,.031)
         s(dark,side*.148,1.59,.363,.056,.078,.021)
         s(white,side*.148-.015,1.619,.384,.017,.021,.008,n=6,rows=4)
+        eyes.extend(range(start,len(head.vertices)))
+        start = len(head.vertices)
         s(hair,side*.15,1.731,.317,.085,.023,.02,.6,side*.15)
+        brows.extend(range(start,len(head.vertices)))
     s(skin,0,1.51,.349,.055,.044,.045)
-    s(dark,0,1.425,.33,.067,.019,.016,1,(i-1)*.17)
+    start = len(head.vertices)
+    s(dark,0,1.425,.341,.067,.019,.016,1,(i-1)*.17)
+    mouth = range(start,len(head.vertices))
     if i==0:
         s(hair,0,1.872,0,.448,.197,.371)
         s(hair,0,2.08,-.155,.172,.162,.174)
@@ -157,9 +166,9 @@ for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','5
         s(white,0,1.844,-.033,.461,.043,.435)
         for side in [-1,1]:
             block(body,purple,side*.213,1.096,.195,.046,.218,.048,side*.16)
-            block(body,dark,side*.15,1.598,.395,.134,.088,.022)
-            block(body,aqua,side*.15,1.624,.42,.061,.012,.008,-.45)
-        block(body,dark,0,1.612,.395,.052,.018,.021)
+            block(head,dark,side*.15,1.598,.395,.134,.088,.022)
+            block(head,aqua,side*.15,1.624,.42,.061,.012,.008,-.45)
+        block(head,dark,0,1.612,.395,.052,.018,.021)
         block(body,purple,0,1.008,-.254,.306,.331,.137)
         block(body,aqua,0,.912,-.392,.233,.137,.046)
         block(body,gold,0,.985,-.441,.184,.014,.008)
@@ -171,7 +180,7 @@ for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','5
             s(hair,side*.47,1.992,-.151,.241,.221,.224,.82)
             s(gold,side*.455,1.448,.052,.042,.061,.045)
         block(body,dark,0,1.004,.249,.021,.279,.015)
-        s(pink,-.163,1.097,.235,.075,.076,.026,.55,.78)
+        body.shape(pink,-.163,1.097,.235,.075,.076,.026,.55,.78)
         block(body,dark,0,.988,-.252,.133,.16,.022,.36)
         block(body,white,0,.988,-.277,.06,.083,.012,.36)
     else:
@@ -182,11 +191,33 @@ for i,(shirt,skin,hair) in enumerate([(pink,'bd764d','432846'),(aqua,'f4bd91','5
             s(hair,side*.403,1.652,-.065,.109,.284,.244)
             s(dark,side*.15,1.59,.381,.137,.137,.024)
             s('cdfafb',side*.15,1.59,.403,.109,.109,.015)
+            start = len(head.vertices)
             s(dark,side*.15,1.595,.421,.044,.069,.012)
-        block(body,dark,0,1.61,.392,.045,.017,.017)
-        s('ff633d',0,1.267,0,.337,.108,.314,.64)
+            eyes.extend(range(start,len(head.vertices)))
+        block(head,dark,0,1.61,.392,.045,.017,.017)
+        body.shape('ff633d',0,1.267,0,.337,.108,.314,.64)
         block(body,'ff633d',.137,1.03,.265,.079,.246,.046,-.12)
         block(body,gold,.16,.854,.314,.079,.02,.013,-.12)
+    # Pivot just above the collar. Keep expression keys on the head alone.
+    head.vertices = [(u,v,h-1.35) for u,v,h in head.vertices]
+    face = head.finish(mat)
+    face.location.z = 1.35
+    face.shape_key_add(name='Basis')
+    notice = face.shape_key_add(name='Notice')
+    blink = face.shape_key_add(name='Blink')
+    for j in eyes:
+        point = notice.data[j].co
+        point.z = .24+(point.z-.24)*1.12
+        point = blink.data[j].co
+        point.z = .24+(point.z-.24)*.09
+    for j in brows:
+        notice.data[j].co.z += .044
+        notice.data[j].co.y -= .025
+    for j in mouth:
+        point = notice.data[j].co
+        point.x *= .8
+        point.z = .075+(point.z-.075)*2.8
+        point.y -= .014
     body.finish(mat)
     for side,tag in [(-1,'L'),(1,'R')]:
         arm = Part('Sleeve'+tag+str(i),None,x+side*.43,1.16,0)
